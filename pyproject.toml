@@ -1,7 +1,7 @@
 [project]
 name = "python-a2a-travel"
 version = "0.1.0"
-description = "Multi-agent travel assistant proof-of-concept using LangGraph and the A2A protocol."
+description = "Multi-agent travel assistant using LangGraph and the A2A protocol."
 requires-python = ">=3.12"
 dependencies = [
     "a2a-sdk[http-server]>=1.4.1",
