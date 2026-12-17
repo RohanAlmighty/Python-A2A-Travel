@@ -84,6 +84,15 @@ class ItineraryDay(Base):
     summary: Mapped[str] = mapped_column(String(300))
 
 
+class Airport(Base):
+    """Airport code and the city it serves, used to resolve city names in searches."""
+
+    __tablename__ = "airports"
+
+    code: Mapped[str] = mapped_column(String(10), primary_key=True)
+    city: Mapped[str] = mapped_column(String(80))
+
+
 class PreferenceNote(Base):
     """Traveler preference note (seat, meal, or loyalty preference)."""
 
@@ -191,6 +200,9 @@ def init_and_seed(path: Path | None = None, *, reset: bool = False) -> Path:
                             summary=day["summary"],
                         )
                     )
+
+        for item in seed.get("airports", []):
+            session.add(Airport(code=item["code"], city=item["city"]))
 
         flights_by_number: dict[str, Flight] = {}
         for item in seed["flights"]:

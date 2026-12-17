@@ -1,4 +1,30 @@
 {
+  "airports": [
+    {
+      "code": "DEL",
+      "city": "Delhi"
+    },
+    {
+      "code": "NRT",
+      "city": "Tokyo"
+    },
+    {
+      "code": "HND",
+      "city": "Tokyo"
+    },
+    {
+      "code": "SIN",
+      "city": "Singapore"
+    },
+    {
+      "code": "SFO",
+      "city": "San Francisco"
+    },
+    {
+      "code": "LHR",
+      "city": "London"
+    }
+  ],
   "travelers": [
     {
       "name": "Aarav Mehta",
