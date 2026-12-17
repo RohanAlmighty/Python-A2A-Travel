@@ -1,0 +1,141 @@
+{
+  "travelers": [
+    {
+      "name": "Aarav Mehta",
+      "email": "aarav.mehta@example.com",
+      "loyalty_tier": "Gold",
+      "home_airport": "DEL",
+      "preferences": [
+        {
+          "category": "seat",
+          "note": "Prefers window seat on overnight flights."
+        },
+        {
+          "category": "meal",
+          "note": "Vegetarian Hindu meal (AVML)."
+        }
+      ],
+      "itineraries": [
+        {
+          "title": "Singapore Tech Summit",
+          "start_date": "2027-01-20",
+          "end_date": "2027-01-23",
+          "days": [
+            {
+              "day_number": 1,
+              "date": "2027-01-20",
+              "summary": "Evening departure from DEL to SIN on SQ-403."
+            },
+            {
+              "day_number": 2,
+              "date": "2027-01-21",
+              "summary": "Arrival at Changi, hotel check-in, keynote sessions."
+            },
+            {
+              "day_number": 3,
+              "date": "2027-01-22",
+              "summary": "Partner workshops and Marina Bay dinner."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Maya Lin",
+      "email": "maya.lin@example.com",
+      "loyalty_tier": "Platinum",
+      "home_airport": "SFO",
+      "preferences": [
+        {
+          "category": "seat",
+          "note": "Prefers aisle seat near the front of the cabin."
+        }
+      ],
+      "itineraries": []
+    }
+  ],
+  "flights": [
+    {
+      "flight_number": "AI-306",
+      "airline": "Air India",
+      "origin": "DEL",
+      "destination": "NRT",
+      "departure_date": "2027-01-12",
+      "departure_time": "21:10",
+      "arrival_time": "08:45+1",
+      "price_usd": 640,
+      "seats_available": 14
+    },
+    {
+      "flight_number": "NH-828",
+      "airline": "ANA",
+      "origin": "DEL",
+      "destination": "HND",
+      "departure_date": "2027-01-15",
+      "departure_time": "01:40",
+      "arrival_time": "13:05",
+      "price_usd": 780,
+      "seats_available": 9
+    },
+    {
+      "flight_number": "JL-030",
+      "airline": "Japan Airlines",
+      "origin": "DEL",
+      "destination": "HND",
+      "departure_date": "2027-01-18",
+      "departure_time": "19:25",
+      "arrival_time": "06:30+1",
+      "price_usd": 720,
+      "seats_available": 6
+    },
+    {
+      "flight_number": "SQ-403",
+      "airline": "Singapore Airlines",
+      "origin": "DEL",
+      "destination": "SIN",
+      "departure_date": "2027-01-20",
+      "departure_time": "21:55",
+      "arrival_time": "06:10+1",
+      "price_usd": 410,
+      "seats_available": 18
+    },
+    {
+      "flight_number": "NH-007",
+      "airline": "ANA",
+      "origin": "SFO",
+      "destination": "NRT",
+      "departure_date": "2027-01-22",
+      "departure_time": "11:30",
+      "arrival_time": "15:45+1",
+      "price_usd": 920,
+      "seats_available": 11
+    },
+    {
+      "flight_number": "BA-142",
+      "airline": "British Airways",
+      "origin": "DEL",
+      "destination": "LHR",
+      "departure_date": "2027-01-25",
+      "departure_time": "03:35",
+      "arrival_time": "08:15",
+      "price_usd": 690,
+      "seats_available": 8
+    }
+  ],
+  "bookings": [
+    {
+      "traveler_email": "aarav.mehta@example.com",
+      "flight_number": "SQ-403",
+      "booking_ref": "TRV-8421",
+      "status": "CONFIRMED",
+      "booked_at": "2026-12-10T09:15:00Z"
+    },
+    {
+      "traveler_email": "maya.lin@example.com",
+      "flight_number": "NH-007",
+      "booking_ref": "TRV-9104",
+      "status": "CONFIRMED",
+      "booked_at": "2026-12-12T16:40:00Z"
+    }
+  ]
+}

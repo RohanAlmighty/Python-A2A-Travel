@@ -11,6 +11,14 @@ dependencies = [
     "langgraph",
     "langgraph-checkpoint-sqlite>=3.1.3",
     "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.0",
     "sqlite-vec",
     "uvicorn>=0.54.0",
 ]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/travel_a2a"]

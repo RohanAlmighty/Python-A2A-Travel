@@ -2,8 +2,8 @@
 
 Built incrementally, one runnable step at a time.
 
-- [ ] **M0 — Skeleton**: `uv` project, dependencies, `LICENSE`, `.env.example`, `.gitignore`, `.env`, and initial docs.
-- [ ] **M1 — Bookings data**: 🗄️ SQLite schema, synthetic seed data, and seed verification script.
+- [x] **M0 — Skeleton**: `uv` project, dependencies, `LICENSE`, `.env.example`, `.gitignore`, `.env`, and initial docs.
+- [x] **M1 — Bookings data**: 🗄️ SQLite schema, synthetic seed data, and seed verification script.
 - [ ] **M2 — Bookings agent standalone**: 🛫 LangGraph graph with `search_flights` and `list_my_bookings` via CLI.
 - [ ] **M3 — Bookings with interrupt**: ⏸️ Add `book_flight` with `interrupt()` / `Command(resume=...)` and `SqliteSaver`.
 - [ ] **M4 — Bookings over A2A**: 🔌 Wrap M3 in an `AgentExecutor` (`thread_id` ↔ `context_id`, `interrupt()` ↔ `TASK_STATE_INPUT_REQUIRED`) on port `9001`.

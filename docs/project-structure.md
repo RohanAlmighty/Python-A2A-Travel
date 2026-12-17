@@ -13,7 +13,8 @@ Python-A2A-Travel/
 │       ├── config.py              # ⚙️ Paths, env, Gemini model helpers
 │       ├── a2a_utils.py           # 🔌 Shared A2A server/client and LangGraph-to-A2A executor bridge (M4+)
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
-│       │   ├── db.py              # 🗄️ SQLite schema and synthetic seed data (M1)
+│       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader (M1)
+│       │   ├── seed_data.json     # 🌱 Synthetic travelers, flights, and bookings (M1)
 │       │   ├── tools.py           # 🧰 search_flights, list_my_bookings, book_flight (M2-M3)
 │       │   ├── graph.py           # 🕸️ LangGraph state, graph, SqliteSaver (M2-M3)
 │       │   └── server.py          # 📇 Agent Card and A2A server (M4)

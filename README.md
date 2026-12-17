@@ -12,7 +12,7 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 
 | Agent | Stack | Capabilities |
 | --- | --- | --- |
-| 🛫 **Travel & Bookings Agent** | LangGraph, SQLite (`sqlite3`) | Search flights, list bookings, book flights (with confirmation) |
+| 🛫 **Travel & Bookings Agent** | LangGraph, SQLite (SQLAlchemy) | Search flights, list bookings, book flights (with confirmation) |
 | 🛟 **Support Agent** | LangGraph, `sqlite-vec`, Gemini Embedding 2 | Find similar past cases, propose resolutions, confirm credits and refunds |
 | 🧭 **Host Agent** | LangGraph, Gemini Decision 2 | Discover agents, route questions, keep conversation state |
 
@@ -27,6 +27,12 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 ```bash
 cp .env.example .env
 uv sync
+```
+
+Seed the bookings database and print sample flights (M1):
+
+```bash
+uv run python -B -m travel_a2a.bookings.db
 ```
 
 ## 📚 Documentation
