@@ -10,7 +10,7 @@ Python-A2A-Travel/
 ├── src/
 │   └── travel_a2a/
 │       ├── __init__.py
-│       ├── config.py              # ⚙️ Paths (~/.cache/python-a2a-travel/), env, Gemini model helpers
+│       ├── config.py              # ⚙️ Paths, env, Gemini model helpers
 │       ├── a2a_utils.py           # 🔌 Shared A2A server/client and LangGraph-to-A2A executor bridge (M4+)
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLite schema and synthetic seed data (M1)
@@ -31,5 +31,3 @@ Python-A2A-Travel/
 ├── pyproject.toml
 └── README.md
 ```
-
-Runtime data (SQLite databases and checkpoints) lives outside the project in `~/.cache/python-a2a-travel/`.

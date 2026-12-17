@@ -19,7 +19,8 @@ build/
 dist/
 *.egg-info/
 
-# Local SQLite databases (databases should live under ~/.cache/python-a2a-travel/)
+# Local runtime data: SQLite databases and checkpoints
+data/
 *.db
 *.db-shm
 *.db-wal
