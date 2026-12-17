@@ -1,0 +1,17 @@
+{
+  "chat": {
+    "model": "gemini-3.5-flash-lite",
+    "stage": "stable",
+    "purpose": "Tool calls and final replies in every agent"
+  },
+  "routing": {
+    "model": "gemini-decision-2",
+    "stage": "preview",
+    "purpose": "Host Agent skill and agent routing"
+  },
+  "embedding": {
+    "model": "gemini-embedding-2",
+    "stage": "stable",
+    "purpose": "Support Agent similar case search"
+  }
+}

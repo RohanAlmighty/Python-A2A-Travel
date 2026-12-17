@@ -16,7 +16,8 @@ Python-A2A-Travel/
 ├── src/
 │   └── travel_a2a/
 │       ├── __init__.py
-│       ├── config.py              # ⚙️ Paths, env, Gemini model helpers
+│       ├── config.py              # ⚙️ Paths, env, model config loader, Gemini chat model
+│       ├── models.json            # 🤖 Model IDs, stages, and roles (chat, routing, embedding)
 │       ├── prompts.py             # 📝 Prompt template loader (M2)
 │       ├── a2a_utils.py           # 🔌 Shared A2A server/client and LangGraph-to-A2A executor bridge (M4+)
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)

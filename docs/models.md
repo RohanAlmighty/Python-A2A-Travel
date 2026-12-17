@@ -1,6 +1,6 @@
 # 🤖 Models
 
-All models come from Google Gemini.
+All models come from Google Gemini. Model IDs are set in `src/travel_a2a/models.json`, which is the source of truth; this page explains each role.
 
 | Role | Model ID | Stage | Used in |
 | --- | --- | --- | --- |
