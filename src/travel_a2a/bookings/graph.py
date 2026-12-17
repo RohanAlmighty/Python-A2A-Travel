@@ -1,9 +1,10 @@
-"""LangGraph agent for the Travel & Bookings Agent (search and list only, no A2A yet)."""
+"""LangGraph agent for the Travel & Bookings Agent (search, list, and book with confirmation; no A2A yet)."""
 
 from datetime import date
 from pathlib import Path
 
 from langchain_core.messages import AIMessage, SystemMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 from sqlalchemy import Engine
@@ -16,12 +17,17 @@ from travel_a2a.prompts import load_prompt
 SYSTEM_PROMPT_PATH: Path = Path(__file__).with_name("prompts") / "system.md"
 
 
-def build_graph(traveler_email: str, engine: Engine | None = None):
-    """Build and compile the bookings agent graph (model -> tools -> model loop).
+def build_graph(
+    traveler_email: str,
+    checkpointer: BaseCheckpointSaver,
+    engine: Engine | None = None,
+):
+    """Build and compile the bookings agent graph (model -> tools -> model loop, with checkpoints).
 
     :param traveler_email: Email address of the traveler the agent is serving.
+    :param checkpointer: Checkpoint saver required for ``interrupt()`` to pause and resume.
     :param engine: Optional SQLAlchemy engine. Defaults to the bookings database.
-    :return: Compiled LangGraph runnable that accepts ``{"messages": [...]}``.
+    :return: Compiled LangGraph runnable. Invoke with ``{"messages": [...]}`` and a ``thread_id`` config.
     """
     db_engine = engine or get_engine()
     tools = make_tools(db_engine, traveler_email)
@@ -51,4 +57,4 @@ def build_graph(traveler_email: str, engine: Engine | None = None):
         "agent", tools_condition, {"tools": "tools", END: END}
     )
     builder.add_edge("tools", "agent")
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)

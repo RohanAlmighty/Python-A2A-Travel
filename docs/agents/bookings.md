@@ -6,16 +6,20 @@ Handles flight search, existing bookings lookup, and flight reservations backed 
 
 - Search available flights by airport code or city name and optional departure date/month.
 - List a traveler's existing bookings with flight details.
-- Book a flight after explicit traveler confirmation (planned in M3).
-- Expose capabilities over A2A on port `9001` (planned in M4).
+- Book a flight after explicit traveler confirmation, paused with `interrupt()` and resumed with the traveler's answer.
+- Expose capabilities over A2A on port `9001`.
 
 ## 🧰 Tools
 
 | Tool | Status | Description |
 | --- | --- | --- |
-| `search_flights` | ✅ Ready (M2) | Search flights with available seats between two airports or cities. |
-| `list_my_bookings` | ✅ Ready (M2) | List all bookings for the current traveler. |
-| `book_flight` | ⏳ Planned (M3) | Reserve a seat after pausing for confirmation via `interrupt()`. |
+| `search_flights` | ✅ Ready | Search flights with available seats between two airports or cities. |
+| `list_my_bookings` | ✅ Ready | List all bookings for the current traveler. |
+| `book_flight` | ✅ Ready | Reserve a seat after the traveler confirms. Pauses with `interrupt()` and resumes with `Command(resume=...)`. |
+
+## 💾 Checkpoints
+
+- `data/checkpoints-bookings.db`: LangGraph `SqliteSaver` checkpoints. A paused booking survives a process restart and can be resumed with `--thread-id`.
 
 ## 📝 Prompt
 

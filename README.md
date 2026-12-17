@@ -36,7 +36,7 @@ uv sync
 | 🚀 [Quickstart & Run Guide](docs/quickstart.md) | Environment setup, database seeding, and runnable CLI/server commands |
 | 🤖 [Models](docs/models.md) | Gemini model roles, specs, and official documentation links |
 | 🗂️ [Project Structure](docs/project-structure.md) | Repository directory layout and module responsibilities |
-| 🗺️ [Milestone Progress](docs/milestones.md) | Incremental build tracker from M0 through M10 |
+| 🗺️ [Roadmap](docs/roadmap.md) | Status of each capability and what is next |
 | 🛫 [Travel & Bookings Agent](docs/agents/bookings.md) | Flight search, bookings lookup, and reservation data model |
 | 🛟 [Support Agent](docs/agents/support.md) | Semantic case search (`sqlite-vec`) and credit/refund confirmation flow |
 | 🧭 [Host Agent](docs/agents/host.md) | Agent Card discovery, Decision 2 routing, and multi-turn orchestration |
