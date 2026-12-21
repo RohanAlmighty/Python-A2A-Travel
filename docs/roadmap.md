@@ -7,8 +7,8 @@ Status of each capability. Items are checked off after they are tested end to en
 - [x] **Bookings confirmation**: book a flight with a yes/no confirmation pause (`interrupt()` and `Command(resume=...)`) using `SqliteSaver`.
 - [x] **Bookings over A2A**: expose the bookings agent as an A2A server on port `9001`, mapping `thread_id` to `context_id` and the confirmation pause to `TASK_STATE_INPUT_REQUIRED`.
 - [x] **Support data**: `sqlite-vec` schema, synthetic resolved cases embedded with Gemini Embedding 2, and a similarity search check.
-- [ ] **Support agent (CLI)**: search past cases, propose a resolution, and record validated credits or refunds.
-- [ ] **Support over A2A**: expose the support agent as an A2A server on port `9002`.
+- [x] **Support agent (CLI)**: search past cases, propose a resolution, and record validated credits or refunds.
+- [x] **Support over A2A**: expose the support agent as an A2A server on port `9002`.
 - [ ] **Host routing**: discover both Agent Cards and route questions with Gemini Decision 2.
 - [ ] **Host end-to-end**: multi-turn booking with a confirmation pause through the Host Agent on port `8000`.
 - [ ] **Polish**: final documentation review, end-to-end run order, and cleanup.

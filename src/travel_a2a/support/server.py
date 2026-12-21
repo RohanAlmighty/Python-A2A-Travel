@@ -1,0 +1,50 @@
+"""Serve the Support Agent over A2A (REST binding) on port 9002."""
+
+import uvicorn
+from a2a.server.request_handlers.default_request_handler_v2 import (
+    DefaultRequestHandlerV2,
+)
+from a2a.server.routes import create_agent_card_routes, create_rest_routes
+from a2a.server.tasks.inmemory_task_store import InMemoryTaskStore
+from starlette.applications import Starlette
+
+from travel_a2a.bookings.db import init_and_seed as init_bookings
+from travel_a2a.support.agent_card import build_agent_card
+from travel_a2a.support.db import init_and_seed as init_support
+from travel_a2a.support.executor import SupportExecutor
+
+SUPPORT_HOST: str = "127.0.0.1"
+SUPPORT_PORT: int = 9002
+
+
+def build_app(url: str) -> Starlette:
+    """Build the ASGI app with the A2A REST routes and the Support Agent Card.
+
+    :param url: Base URL advertised in the Agent Card.
+    :return: Starlette application to run with uvicorn.
+    """
+    card = build_agent_card(url)
+    handler = DefaultRequestHandlerV2(
+        agent_executor=SupportExecutor(),
+        task_store=InMemoryTaskStore(),
+        agent_card=card,
+    )
+    # The card route must come first: the REST routes include a `/{tenant}` mount that would shadow it.
+    routes = [*create_agent_card_routes(card), *create_rest_routes(handler)]
+    return Starlette(routes=routes)
+
+
+def main() -> None:
+    """Ensure both databases are ready and start the Support A2A server on port 9002.
+
+    :return: None.
+    """
+    init_support()
+    init_bookings()
+    url = f"http://{SUPPORT_HOST}:{SUPPORT_PORT}"
+    app = build_app(url)
+    uvicorn.run(app, host=SUPPORT_HOST, port=SUPPORT_PORT)
+
+
+if __name__ == "__main__":
+    main()

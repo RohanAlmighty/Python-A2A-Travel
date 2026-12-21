@@ -101,3 +101,26 @@ Describe a problem. The agent searches past cases, proposes a resolution, and re
 ```bash
 uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
 ```
+
+## 8. Run the Support A2A Server
+
+Start the server on port `9002`:
+
+```bash
+uv run python -B -m travel_a2a.support.server
+```
+
+In a second terminal, fetch the Agent Card:
+
+```bash
+curl -s http://127.0.0.1:9002/.well-known/agent-card.json
+```
+
+Send a support request (requires `A2A-Version: 1.0` and `metadata.traveler_email`):
+
+```bash
+curl -s -X POST http://127.0.0.1:9002/message:send \
+  -H 'Content-Type: application/json' \
+  -H 'A2A-Version: 1.0' \
+  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"My flight to Tokyo was cancelled, I want my money back"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+```

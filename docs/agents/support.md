@@ -2,7 +2,7 @@
 
 Resolves travel support issues by searching past resolved cases by meaning using `sqlite-vec` and Gemini Embedding 2.
 
-> 🟡 **Status:** Data and CLI agent built. The A2A server is planned.
+> ✅ **Status:** Data, CLI agent, and A2A server built.
 
 ## 🎯 Responsibilities
 
@@ -41,6 +41,30 @@ uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "M
 ```
 
 The system prompt is in `src/travel_a2a/support/prompts/system.md`. It is filled with today's date and the traveler's email for each run.
+
+## 🔌 A2A Server
+
+Run the server (ensures both `support.db` and `bookings.db` are ready on startup):
+
+```bash
+uv run python -B -m travel_a2a.support.server
+```
+
+| Item | Value |
+| --- | --- |
+| Agent Card | `http://127.0.0.1:9002/.well-known/agent-card.json` |
+| Send a message | `POST /message:send` |
+| Get a task | `GET /tasks/{id}` |
+| Required header | `A2A-Version: 1.0` |
+| Required request metadata | `traveler_email` (the traveler the agent serves) |
+
+| LangGraph state | A2A task state |
+| --- | --- |
+| Running a tool or the model | `TASK_STATE_WORKING` |
+| Reply ready | `TASK_STATE_COMPLETED` |
+| Missing `traveler_email` | `TASK_STATE_FAILED` |
+
+Tasks are held in memory, so they are lost on restart. Recorded credits and refunds are persisted in `data/support.db`.
 
 ## 📚 Seed Data
 

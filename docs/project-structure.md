@@ -41,8 +41,9 @@ Python-A2A-Travel/
 │       │   │   └── system.md      # 📝 System prompt template
 │       │   ├── embeddings.py      # 🧬 Gemini Embedding 2 calls (768 dimensions)
 │       │   ├── seed_data.json     # 🌱 Synthetic resolved support cases
-│       │   ├── graph.py           # 🕸️ LangGraph graph and credit/refund interrupt
-│       │   └── server.py          # 📇 Agent Card and A2A server (planned)
+│       │   ├── agent_card.py      # 📇 Agent Card and skills
+│       │   ├── executor.py        # 🔁 A2A executor: runs graph and publishes task states
+│       │   └── server.py          # 🌐 A2A REST server on port 9002
 │       └── host/                  # 🧭 Host Agent (port 8000)
 │           ├── router.py          # 🔀 Agent Card discovery and Gemini Decision 2 routing
 │           ├── graph.py           # 🕸️ Orchestrator graph and multi-turn state
