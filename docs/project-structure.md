@@ -25,10 +25,12 @@ Python-A2A-Travel/
 │       │   ├── seed_data.json     # 🌱 Synthetic travelers, flights, and bookings
 │       │   ├── tools.py           # 🧰 search_flights, list_my_bookings, book_flight
 │       │   ├── graph.py           # 🕸️ LangGraph state, graph, SqliteSaver
+│       │   ├── executor.py        # 🔁 A2A executor: maps graph pauses to task states
+│       │   ├── agent_card.py      # 📇 Agent Card and skills
 │       │   ├── cli.py             # 💬 Command-line runner for the agent
 │       │   ├── prompts/
 │       │   │   └── system.md      # 📝 System prompt template
-│       │   └── server.py          # 📇 Agent Card and A2A server
+│       │   └── server.py          # 🌐 A2A REST server on port 9001
 │       ├── support/               # 🛟 Support Agent (port 9002)
 │       │   ├── db.py              # 🔍 sqlite-vec schema and Embedding 2 seeding/search
 │       │   ├── graph.py           # 🕸️ LangGraph graph and credit/refund interrupt

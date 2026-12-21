@@ -1,17 +1,18 @@
-"""Command-line runner for the Travel & Bookings Agent (search, list, and book with confirmation; no A2A yet)."""
+"""Command-line runner for the Travel & Bookings Agent (search, list, and book with confirmation)."""
 
 import argparse
 import uuid
 
 from langchain_core.messages import HumanMessage
-from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from travel_a2a.bookings.db import init_and_seed
-from travel_a2a.bookings.graph import build_graph
+from travel_a2a.bookings.graph import (
+    CHECKPOINTS_FILENAME,
+    build_graph,
+    open_checkpointer,
+)
 from travel_a2a.config import db_path
-
-CHECKPOINTS_FILENAME: str = "checkpoints-bookings.db"
 
 
 def main() -> None:
@@ -49,9 +50,7 @@ def main() -> None:
     thread_id = args.thread_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
 
-    with SqliteSaver.from_conn_string(
-        str(db_path(CHECKPOINTS_FILENAME))
-    ) as checkpointer:
+    with open_checkpointer(db_path(CHECKPOINTS_FILENAME)) as checkpointer:
         graph = build_graph(args.traveler, checkpointer=checkpointer)
         if question:
             graph.invoke({"messages": [HumanMessage(content=question)]}, config)

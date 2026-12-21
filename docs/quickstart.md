@@ -43,3 +43,35 @@ If you stop before answering, the CLI prints a `Thread ID`. Resume that booking 
 ```bash
 uv run python -B -m travel_a2a.bookings.cli --traveler aarav.mehta@example.com --thread-id <THREAD_ID>
 ```
+
+## 5. Run the Bookings A2A Server
+
+Start the server on port `9001`:
+
+```bash
+uv run python -B -m travel_a2a.bookings.server
+```
+
+In a second terminal, fetch the Agent Card:
+
+```bash
+curl -s http://127.0.0.1:9001/.well-known/agent-card.json
+```
+
+Ask a question. Every request needs the `A2A-Version` header and the `traveler_email` metadata:
+
+```bash
+curl -s -X POST http://127.0.0.1:9001/message:send \
+  -H 'Content-Type: application/json' \
+  -H 'A2A-Version: 1.0' \
+  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"Book AI-306 for me"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+```
+
+The response is a task in `TASK_STATE_INPUT_REQUIRED`. Answer with the `taskId` and `contextId` from that response:
+
+```bash
+curl -s -X POST http://127.0.0.1:9001/message:send \
+  -H 'Content-Type: application/json' \
+  -H 'A2A-Version: 1.0' \
+  -d '{"message":{"messageId":"msg-2","role":"ROLE_USER","taskId":"<TASK_ID>","contextId":"<CONTEXT_ID>","parts":[{"text":"yes"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+```
