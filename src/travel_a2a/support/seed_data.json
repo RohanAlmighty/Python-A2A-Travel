@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "case_ref": "SUP-1001",
+      "category": "delay_compensation",
+      "title": "Delayed flight with a missed connection",
+      "problem": "My flight from Delhi to Tokyo was delayed by six hours and I missed my connection. Can I get compensation?",
+      "resolution": "Eligible for a $150 travel credit because the delay was over five hours and caused a missed connection. Rebooked on the next available flight.",
+      "resolution_type": "credit"
+    },
+    {
+      "case_ref": "SUP-1002",
+      "category": "cancellation_refund",
+      "title": "Refund for an airline-cancelled flight",
+      "problem": "The airline cancelled my flight and I want my money back.",
+      "resolution": "Full refund to the original payment method because the airline cancelled the flight. Processed within seven business days.",
+      "resolution_type": "refund"
+    },
+    {
+      "case_ref": "SUP-1003",
+      "category": "lost_baggage",
+      "title": "Checked bag did not arrive",
+      "problem": "My checked bag did not arrive at the destination airport when I landed.",
+      "resolution": "Baggage claim filed with the airline and a tracking reference shared. Issued a $100 interim allowance for essentials while the bag is traced.",
+      "resolution_type": "credit"
+    },
+    {
+      "case_ref": "SUP-1004",
+      "category": "name_correction",
+      "title": "Typo in passenger name",
+      "problem": "I made a typo in my name on the booking and the airline rejected my boarding pass.",
+      "resolution": "Passenger name corrected to match the passport before check-in. No fee applied because the correction was a minor spelling fix.",
+      "resolution_type": "correction"
+    },
+    {
+      "case_ref": "SUP-1005",
+      "category": "non_refundable_cancellation",
+      "title": "Cancellation of a non-refundable fare",
+      "problem": "I cancelled my booking three days before departure and expected a refund, but the fare was non-refundable.",
+      "resolution": "Non-refundable fare, so no cash refund. Issued a travel credit minus the cancellation fee, valid for one year.",
+      "resolution_type": "credit"
+    },
+    {
+      "case_ref": "SUP-1006",
+      "category": "seat_change",
+      "title": "Seat change after booking",
+      "problem": "I want to change my seat to a window seat after booking.",
+      "resolution": "Seat changed to a window seat at no charge for a Gold tier traveler. Confirmation sent by email.",
+      "resolution_type": "information"
+    },
+    {
+      "case_ref": "SUP-1007",
+      "category": "schedule_change_rebooking",
+      "title": "Airline schedule change breaks onward flight",
+      "problem": "The airline changed my departure time by four hours and now I will miss my onward flight from Singapore.",
+      "resolution": "Rebooked on the next available onward flight at no cost. Airline covered the hotel night in Singapore.",
+      "resolution_type": "rebooking"
+    },
+    {
+      "case_ref": "SUP-1008",
+      "category": "duplicate_charge",
+      "title": "Booking charged twice",
+      "problem": "I was charged twice for the same flight booking.",
+      "resolution": "Duplicate charge reversed and a refund issued to the original card. Processed within five business days.",
+      "resolution_type": "refund"
+    },
+    {
+      "case_ref": "SUP-1009",
+      "category": "special_meal",
+      "title": "Vegetarian meal not on the reservation",
+      "problem": "I need a vegetarian meal on my flight to Narita but I did not request one when I booked.",
+      "resolution": "Vegetarian meal added to the reservation and confirmed with the airline for the flight.",
+      "resolution_type": "information"
+    },
+    {
+      "case_ref": "SUP-1010",
+      "category": "fare_difference",
+      "title": "Fare difference after a voluntary change",
+      "problem": "The fare difference after my schedule change is too high. Can it be waived?",
+      "resolution": "Fare difference waived because the change was made voluntarily within 24 hours of booking.",
+      "resolution_type": "waiver"
+    }
+  ]
+}

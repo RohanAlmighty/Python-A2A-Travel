@@ -25,6 +25,6 @@ All models come from Google Gemini. Model IDs are set in `src/travel_a2a/models.
 ## 🔍 Gemini Embedding 2 (`gemini-embedding-2`)
 
 - **What it does:** A multimodal embedding model that maps text, images, video, audio, and PDFs into a unified vector space for semantic search and retrieval.
-- **Why & where it's used:** Powers semantic similarity search in the Support Agent so incoming traveler complaints match past resolved support cases in `sqlite-vec` by meaning rather than exact keywords.
+- **Why & where it's used:** Powers semantic similarity search in the Support Agent so incoming traveler complaints match past resolved support cases in `sqlite-vec` by meaning rather than exact keywords. The Support Agent uses 768-dimension vectors.
 - **Key specs:** 8,192 input token limit; outputs 3,072-dimensional vectors by default with flexible `output_dimensionality` (128–3,072; recommended 768, 1,536, or 3,072).
 - **Official docs:** [Gemini Embedding 2 — Google AI Studio](https://aistudio.google.com/docs/models/gemini-embedding-2)

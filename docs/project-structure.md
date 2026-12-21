@@ -32,7 +32,9 @@ Python-A2A-Travel/
 │       │   │   └── system.md      # 📝 System prompt template
 │       │   └── server.py          # 🌐 A2A REST server on port 9001
 │       ├── support/               # 🛟 Support Agent (port 9002)
-│       │   ├── db.py              # 🔍 sqlite-vec schema and Embedding 2 seeding/search
+│       │   ├── db.py              # 🔍 sqlite-vec schema, seeding, and similar-case search
+│       │   ├── embeddings.py      # 🧬 Gemini Embedding 2 calls (768 dimensions)
+│       │   ├── seed_data.json     # 🌱 Synthetic resolved support cases
 │       │   ├── graph.py           # 🕸️ LangGraph graph and credit/refund interrupt
 │       │   └── server.py          # 📇 Agent Card and A2A server
 │       └── host/                  # 🧭 Host Agent (port 8000)

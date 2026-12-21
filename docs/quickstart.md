@@ -77,3 +77,19 @@ curl -s -X POST http://127.0.0.1:9001/message:send \
   -H 'A2A-Version: 1.0' \
   -d '{"message":{"messageId":"msg-2","role":"ROLE_USER","taskId":"<TASK_ID>","contextId":"<CONTEXT_ID>","parts":[{"text":"yes"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
 ```
+
+## 6. Seed and Search the Support Index
+
+Embed the synthetic resolved cases into `data/support.db` (one Gemini call per case):
+
+```bash
+uv run python -B -m travel_a2a.support.db --reset
+```
+
+Search the index for past cases similar to a traveler's question:
+
+```bash
+uv run python -B -m travel_a2a.support.db --search "my flight was cancelled and I want my money back"
+```
+
+The top match should be `SUP-1002`, the refund for an airline-cancelled flight.
