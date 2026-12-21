@@ -58,6 +58,9 @@ class Booking(Base):
     booking_ref: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(30))
     booked_at: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str | None] = mapped_column(
+        String(64), unique=True, nullable=True
+    )
 
 
 class Itinerary(Base):

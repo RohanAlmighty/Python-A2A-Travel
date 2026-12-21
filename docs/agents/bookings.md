@@ -48,6 +48,10 @@ Each A2A `contextId` is the conversation thread. A booking waiting for confirmat
 
 Tasks are held in memory, so they are lost on restart. Paused bookings are kept in the checkpoint database, so they can still be resumed by their context ID.
 
+### 🔁 Retry Safety
+
+Each booking stores the tool call ID as `request_id`, which is unique. If the server fails after the booking is saved but before the checkpoint is written, the client can resend the same confirmation with the same `contextId` (and no `taskId`). The agent then returns the existing booking instead of creating a second one, and the seat count changes only once.
+
 ## 📝 Prompt
 
 - `src/travel_a2a/bookings/prompts/system.md` — system prompt template, filled with today's date and the traveler's email for each request.

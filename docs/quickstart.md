@@ -16,6 +16,8 @@ Initialize `data/bookings.db` with synthetic travelers, airports, flights, booki
 uv run python -B -m travel_a2a.bookings.db --reset
 ```
 
+Run `--reset` again after updating the code. It rebuilds the bookings tables, so an older database without the `request_id` column is replaced.
+
 ## 3. Run the Bookings Agent CLI
 
 Search flights:

@@ -3,10 +3,12 @@
 import json
 import uuid
 from datetime import datetime, timezone
+from typing import Annotated
 
-from langchain_core.tools import BaseTool, tool
+from langchain_core.tools import BaseTool, InjectedToolCallId, tool
 from langgraph.types import interrupt
 from sqlalchemy import Engine, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from travel_a2a.bookings.db import Airport, Booking, Flight, Traveler
@@ -148,16 +150,59 @@ def check_bookable(
     return flight, None
 
 
+def _booking_result(booking: Booking, flight: Flight) -> dict[str, object]:
+    """Build the result returned for a saved booking.
+
+    :param booking: Saved ``Booking`` row.
+    :param flight: ``Flight`` the booking is for.
+    :return: Dictionary with the booking reference, status, time, and flight details.
+    """
+    return {
+        "booking_ref": booking.booking_ref,
+        "booking_status": booking.status,
+        "booked_at": booking.booked_at,
+        "flight": flight_to_dict(flight),
+    }
+
+
+def find_booking_by_request(
+    session: Session, request_id: str
+) -> dict[str, object] | None:
+    """Find a booking that was saved for a given confirmation request.
+
+    :param session: Open SQLAlchemy session.
+    :param request_id: Identifier of the confirmation request (the tool call ID).
+    :return: Booking details, or ``None`` if no booking was saved for this request.
+    """
+    row = session.execute(
+        select(Booking, Flight)
+        .join(Flight, Booking.flight_id == Flight.id)
+        .where(Booking.request_id == request_id)
+    ).first()
+    if row is None:
+        return None
+    booking, flight = row
+    return _booking_result(booking, flight)
+
+
 def reserve_seat(
-    session: Session, traveler_email: str, flight_number: str
+    session: Session, traveler_email: str, flight_number: str, request_id: str
 ) -> dict[str, object] | None:
     """Create a confirmed booking and take one seat, only if a seat is still free.
+
+    Idempotent per ``request_id``: if a booking already exists for this request, it is returned
+    and no second seat is taken. This makes a retried confirmation safe after a failed checkpoint save.
 
     :param session: Open SQLAlchemy session.
     :param traveler_email: Email address of the traveler.
     :param flight_number: Flight number to book.
+    :param request_id: Identifier of the confirmation request (the tool call ID).
     :return: Booking details, or ``None`` if the traveler, flight, or last seat is no longer available.
     """
+    existing = find_booking_by_request(session, request_id)
+    if existing is not None:
+        return existing
+
     traveler = session.scalar(select(Traveler).where(Traveler.email == traveler_email))
     flight = session.scalar(
         select(Flight).where(Flight.flight_number == flight_number.strip().upper())
@@ -182,15 +227,19 @@ def reserve_seat(
         booking_ref=f"TRV-{uuid.uuid4().hex[:6].upper()}",
         status="CONFIRMED",
         booked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        request_id=request_id,
     )
     session.add(booking)
-    session.commit()
-    return {
-        "booking_ref": booking.booking_ref,
-        "booking_status": booking.status,
-        "booked_at": booking.booked_at,
-        "flight": flight_to_dict(flight),
-    }
+    try:
+        session.commit()
+    except IntegrityError:
+        # A concurrent call saved the same request first. Roll back our seat change and return theirs.
+        session.rollback()
+        saved = find_booking_by_request(session, request_id)
+        if saved is None:
+            raise
+        return saved
+    return _booking_result(booking, flight)
 
 
 def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
@@ -234,15 +283,22 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
         return json.dumps(rows)
 
     @tool("book_flight")
-    def book_flight_tool(flight_number: str) -> str:
+    def book_flight_tool(
+        flight_number: str, tool_call_id: Annotated[str, InjectedToolCallId]
+    ) -> str:
         """Book a flight for the current traveler. The traveler must confirm before the booking is saved.
 
         Use a flight_number returned by search_flights. Only call this when the traveler asks to book.
 
         :param flight_number: Flight number to book, for example "SQ-403".
+        :param tool_call_id: Identifier of this call, set by the framework. Makes a retried confirmation safe.
         :return: JSON result with status "booked", "cancelled", or "error".
         """
         with Session(engine) as session:
+            # A confirmation that already saved a booking (for example, before a failed checkpoint save) is returned as-is.
+            saved = find_booking_by_request(session, tool_call_id)
+            if saved is not None:
+                return json.dumps({"status": "booked", **saved})
             flight, problem = check_bookable(session, traveler_email, flight_number)
             if problem is not None:
                 return json.dumps({"status": "error", "message": problem})
@@ -266,7 +322,7 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
             )
 
         with Session(engine) as session:
-            booking = reserve_seat(session, traveler_email, flight_number)
+            booking = reserve_seat(session, traveler_email, flight_number, tool_call_id)
         if booking is None:
             return json.dumps(
                 {
