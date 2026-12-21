@@ -93,3 +93,11 @@ uv run python -B -m travel_a2a.support.db --search "my flight was cancelled and 
 ```
 
 The top match should be `SUP-1002`, the refund for an airline-cancelled flight.
+
+## 7. Run the Support Agent CLI
+
+Describe a problem. The agent searches past cases, proposes a resolution, and records a validated credit or refund when applicable:
+
+```bash
+uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
+```

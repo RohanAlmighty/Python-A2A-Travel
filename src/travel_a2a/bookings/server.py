@@ -15,7 +15,8 @@ from starlette.applications import Starlette
 from travel_a2a.bookings.agent_card import build_agent_card
 from travel_a2a.bookings.db import init_and_seed
 from travel_a2a.bookings.executor import BookingsExecutor
-from travel_a2a.bookings.graph import CHECKPOINTS_FILENAME, open_checkpointer
+from travel_a2a.bookings.graph import CHECKPOINTS_FILENAME
+from travel_a2a.checkpointing import open_checkpointer
 from travel_a2a.config import db_path
 
 BOOKINGS_HOST: str = "127.0.0.1"

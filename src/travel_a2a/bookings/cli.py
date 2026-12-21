@@ -7,11 +7,8 @@ from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 
 from travel_a2a.bookings.db import init_and_seed
-from travel_a2a.bookings.graph import (
-    CHECKPOINTS_FILENAME,
-    build_graph,
-    open_checkpointer,
-)
+from travel_a2a.bookings.graph import CHECKPOINTS_FILENAME, build_graph
+from travel_a2a.checkpointing import open_checkpointer
 from travel_a2a.config import db_path
 
 

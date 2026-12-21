@@ -2,19 +2,45 @@
 
 Resolves travel support issues by searching past resolved cases by meaning using `sqlite-vec` and Gemini Embedding 2.
 
-> 🟡 **Status:** Data step built (seed and search). The agent and A2A server are planned.
+> 🟡 **Status:** Data and CLI agent built. The A2A server is planned.
 
 ## 🎯 Responsibilities
 
 - Embed and index synthetic resolved support cases in `sqlite-vec`.
 - Search past cases by semantic similarity and propose a resolution.
-- Pause with `interrupt()` for explicit confirmation before issuing any credit or refund.
+- Record validated credits and refunds directly (bounded to booking prices or matched case amounts, with a duplicate guard per case and traveler).
 - Expose capabilities over A2A on port `9002`.
 
 ## 🗄️ Storage
 
-- `data/support.db` — `support_cases` table (case records) and a `sqlite-vec` `case_vectors` table with one 768-dimension vector per case, stored under the same ID.
-- `data/checkpoints-support.db` — LangGraph `SqliteSaver` checkpoints (planned).
+- `data/support.db` — `support_cases` table (case records), a `sqlite-vec` `case_vectors` table with one 768-dimension vector per case (same ID), and `support_actions` (recorded credits and refunds).
+
+## 🧰 Tools
+
+| Tool | Description |
+| --- | --- |
+| `search_past_cases` | Find the closest resolved cases to the traveler's problem. |
+| `list_my_bookings` | List the traveler's bookings from `bookings.db`, with the price paid for each. |
+| `issue_credit` | Validate and record a travel credit. |
+| `issue_refund` | Validate and record a refund. |
+
+The traveler is fixed when the agent is built, so the model cannot act for another traveler.
+
+## 💸 Credits and Refunds
+
+- An amount is accepted only if it equals a price on the traveler's bookings, or a dollar amount written in the matched case's resolution. Any other amount is rejected.
+- A recorded action is saved to `support_actions` with a `request_id` set to the tool call ID. A retried call returns the saved action instead of recording a second one.
+- A second credit or refund for the same case and traveler is refused.
+
+## 🧭 Agent CLI
+
+Ask about a problem:
+
+```bash
+uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
+```
+
+The system prompt is in `src/travel_a2a/support/prompts/system.md`. It is filled with today's date and the traveler's email for each run.
 
 ## 📚 Seed Data
 
@@ -42,3 +68,5 @@ uv run python -B -m travel_a2a.support.db --search "my flight was cancelled and 
 ```
 
 Run the seed step with `--reset` after changing `seed_data.json`. The file is rebuilt and every case is embedded again.
+
+The database also needs `support_actions`, which is added automatically to an existing `support.db` the first time the CLI runs. `--reset` is not needed for that.

@@ -1,14 +1,10 @@
 """LangGraph agent for the Travel & Bookings Agent (search, list, and book with confirmation)."""
 
-import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
 from langchain_core.messages import AIMessage, SystemMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 from sqlalchemy import Engine
@@ -20,28 +16,6 @@ from travel_a2a.prompts import load_prompt
 
 SYSTEM_PROMPT_PATH: Path = Path(__file__).with_name("prompts") / "system.md"
 CHECKPOINTS_FILENAME: str = "checkpoints-bookings.db"
-
-
-@contextmanager
-def open_checkpointer(path: Path) -> Iterator[SqliteSaver]:
-    """Open the checkpoint database in rollback-journal mode.
-
-    LangGraph's ``SqliteSaver`` switches to WAL mode when it sets up, and WAL needs a
-    memory-mapped shared-memory file. On synced folders such as OneDrive this fails with
-    ``disk I/O error``. The bookings database already uses rollback-journal mode, so the
-    checkpoints use it too.
-
-    :param path: SQLite file that stores LangGraph checkpoints.
-    :return: Context manager that yields a ready ``SqliteSaver`` and closes the connection on exit.
-    """
-    conn = sqlite3.connect(str(path), check_same_thread=False)
-    try:
-        saver = SqliteSaver(conn)
-        saver.setup()
-        conn.execute("PRAGMA journal_mode=DELETE")
-        yield saver
-    finally:
-        conn.close()
 
 
 def build_graph(

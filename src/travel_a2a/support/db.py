@@ -40,6 +40,24 @@ class SupportCase(Base):
     resolution_type: Mapped[str] = mapped_column(String(30))
 
 
+class SupportAction(Base):
+    """Credit or refund the traveler confirmed. ``request_id`` makes a retried confirmation safe."""
+
+    __tablename__ = "support_actions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    case_ref: Mapped[str] = mapped_column(String(20))
+    traveler_email: Mapped[str] = mapped_column(String(200))
+    action_type: Mapped[str] = mapped_column(String(20))
+    amount_usd: Mapped[int]
+    reason: Mapped[str] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str | None] = mapped_column(
+        String(64), unique=True, nullable=True
+    )
+
+
 @dataclass(frozen=True)
 class CaseMatch:
     """One search result. A lower ``distance`` means the case is closer to the question."""
@@ -137,6 +155,7 @@ def init_and_seed(path: Path | None = None, *, reset: bool = False) -> Path:
 
     if target.exists():
         engine = get_engine(target)
+        _create_schema(engine)  # adds tables added after the database was first seeded
         with Session(engine) as session:
             if (session.scalar(select(func.count(SupportCase.id))) or 0) > 0:
                 return target
@@ -171,16 +190,16 @@ def init_and_seed(path: Path | None = None, *, reset: bool = False) -> Path:
 
 
 def search_cases(
-    query: str, limit: int = 3, path: Path | None = None
+    query: str, limit: int = 3, engine: Engine | None = None
 ) -> list[CaseMatch]:
     """Find the resolved cases closest in meaning to a traveler's question.
 
     :param query: Question text from the traveler.
     :param limit: Maximum number of matches to return.
-    :param path: Optional database path. Defaults to ``support_db_path()``.
+    :param engine: Optional engine for the support database. Defaults to ``get_engine()``.
     :return: Matches ordered from closest to farthest.
     """
-    engine = get_engine(path)
+    engine = engine or get_engine()
     query_vector = embed_query(query)
 
     with Session(engine) as session:
@@ -245,7 +264,7 @@ def main() -> None:
         target = support_db_path()
         if not target.exists():
             parser.error("No support database yet. Run with --reset first.")
-        matches = search_cases(args.search, limit=args.limit, path=target)
+        matches = search_cases(args.search, limit=args.limit)
         for match in matches:
             print(
                 f"  {match.case_ref} | distance {match.distance:.4f} | "

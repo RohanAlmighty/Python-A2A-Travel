@@ -19,6 +19,7 @@ Python-A2A-Travel/
 │       ├── config.py              # ⚙️ Paths, env, model config loader, Gemini chat model
 │       ├── models.json            # 🤖 Model IDs, stages, and roles (chat, routing, embedding)
 │       ├── prompts.py             # 📝 Prompt template loader
+│       ├── checkpointing.py       # 💾 Shared LangGraph SqliteSaver helper (rollback-journal mode)
 │       ├── a2a_utils.py           # 🔌 Shared A2A server/client and LangGraph-to-A2A executor bridge
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader
@@ -33,10 +34,15 @@ Python-A2A-Travel/
 │       │   └── server.py          # 🌐 A2A REST server on port 9001
 │       ├── support/               # 🛟 Support Agent (port 9002)
 │       │   ├── db.py              # 🔍 sqlite-vec schema, seeding, and similar-case search
+│       │   ├── tools.py           # 🧰 search_past_cases, list_my_bookings, issue_credit, issue_refund
+│       │   ├── graph.py           # 🕸️ LangGraph agent and checkpoints
+│       │   ├── cli.py             # 💬 Command-line runner for the agent
+│       │   ├── prompts/
+│       │   │   └── system.md      # 📝 System prompt template
 │       │   ├── embeddings.py      # 🧬 Gemini Embedding 2 calls (768 dimensions)
 │       │   ├── seed_data.json     # 🌱 Synthetic resolved support cases
 │       │   ├── graph.py           # 🕸️ LangGraph graph and credit/refund interrupt
-│       │   └── server.py          # 📇 Agent Card and A2A server
+│       │   └── server.py          # 📇 Agent Card and A2A server (planned)
 │       └── host/                  # 🧭 Host Agent (port 8000)
 │           ├── router.py          # 🔀 Agent Card discovery and Gemini Decision 2 routing
 │           ├── graph.py           # 🕸️ Orchestrator graph and multi-turn state
