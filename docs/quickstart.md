@@ -178,6 +178,6 @@ Start the Bookings (9001), Support (9002), and Host (8000) servers with a single
 uv run python -B -m travel_a2a.run_all
 ```
 
-Press `Ctrl+C` in that terminal to stop all three servers together.
+Press `Ctrl+C` in that terminal to stop all three servers together. If a port is already in use, the command stops and tells you which one.
 
 Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Choose a traveler to sign in, then ask a question and watch the request move between agents. Answering **Yes** to a booking saves it.

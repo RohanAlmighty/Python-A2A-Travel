@@ -1,54 +1,74 @@
 """Run all three A2A servers together and stop them with Ctrl+C."""
 
 import signal
+import socket
 import subprocess
 import sys
 import time
-import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
-SPECIALISTS = (
-    ("travel_a2a.bookings.server", "http://127.0.0.1:9001/.well-known/agent-card.json"),
-    ("travel_a2a.support.server", "http://127.0.0.1:9002/.well-known/agent-card.json"),
+# The Host reads the specialists' Agent Cards at startup, so it must come last.
+SPECIALISTS: tuple[tuple[str, str], ...] = (
+    ("travel_a2a.bookings.server", "http://127.0.0.1:9001"),
+    ("travel_a2a.support.server", "http://127.0.0.1:9002"),
 )
-HOST_MODULE = "travel_a2a.host.server"
-READY_TIMEOUT_SECONDS = 20.0
+HOST: tuple[str, str] = ("travel_a2a.host.server", "http://127.0.0.1:8000")
+CARD_PATH: str = "/.well-known/agent-card.json"
+# The first start also embeds the support cases, which needs several Gemini calls.
+READY_TIMEOUT_SECONDS: float = 60.0
 
 
 def _start(module: str) -> subprocess.Popen[bytes]:
     """Start a server module as a child Python process.
 
     :param module: Dotted Python module path to run with ``-m``.
-    :returns: Running child process handle.
+    :return: Running child process handle.
     """
     return subprocess.Popen([sys.executable, "-B", "-m", module])
 
 
-def _wait_for_card(url: str, proc: subprocess.Popen[bytes], timeout: float) -> bool:
-    """Wait until an Agent Card endpoint responds with HTTP 200.
+def _wait_until_ready(module: str, url: str, proc: subprocess.Popen[bytes]) -> None:
+    """Wait until a server returns its Agent Card.
 
-    :param url: Agent Card URL to poll.
+    :param module: Module name, used in error messages.
+    :param url: Base URL of the server.
     :param proc: Child process expected to serve the URL.
-    :param timeout: Maximum seconds to wait.
-    :returns: ``True`` if the server became ready, ``False`` otherwise.
+    :return: None.
+    :raises SystemExit: If the server stops or is not ready in time.
     """
-    deadline = time.monotonic() + timeout
+    deadline = time.monotonic() + READY_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         if proc.poll() is not None:
-            return False
+            raise SystemExit(f"{module} stopped during startup. See its output above.")
         try:
-            with urllib.request.urlopen(url, timeout=1.0) as response:
-                if response.status == 200:
-                    return True
-        except (urllib.error.URLError, TimeoutError, OSError):
+            with urllib.request.urlopen(url + CARD_PATH, timeout=1.0):
+                return
+        except OSError:
             time.sleep(0.25)
-    return False
+    raise SystemExit(f"{module} was not ready after {READY_TIMEOUT_SECONDS:.0f}s.")
+
+
+def _check_port_free(url: str) -> None:
+    """Stop early when another process already uses a server's port.
+
+    :param url: Base URL of the server.
+    :return: None.
+    :raises SystemExit: If something is already listening there.
+    """
+    address = urlsplit(url)
+    with socket.socket() as probe:
+        if probe.connect_ex((address.hostname, address.port)) == 0:
+            raise SystemExit(
+                f"Port {address.port} is already in use. Stop that server first."
+            )
 
 
 def _stop_all(processes: list[subprocess.Popen[bytes]]) -> None:
     """Terminate all running child processes cleanly.
 
     :param processes: Child process handles to stop.
+    :return: None.
     """
     for proc in processes:
         if proc.poll() is None:
@@ -64,7 +84,13 @@ def _stop_all(processes: list[subprocess.Popen[bytes]]) -> None:
 
 
 def main() -> None:
-    """Start Bookings, Support, and Host servers, then stop all on exit."""
+    """Start Bookings, Support, and Host servers, then stop all on exit.
+
+    :return: None.
+    :raises SystemExit: If a port is taken or a server stops unexpectedly.
+    """
+    for _, url in (*SPECIALISTS, HOST):
+        _check_port_free(url)
     processes: list[subprocess.Popen[bytes]] = []
 
     def _handle_signal(_signum: int, _frame: object) -> None:
@@ -78,19 +104,17 @@ def main() -> None:
             processes.append(_start(module))
 
         for (module, url), proc in zip(SPECIALISTS, processes, strict=True):
-            if not _wait_for_card(url, proc, READY_TIMEOUT_SECONDS):
-                print(f"Timed out waiting for {module} at {url}", file=sys.stderr)
-                sys.exit(1)
+            _wait_until_ready(module, url, proc)
 
-        processes.append(_start(HOST_MODULE))
-        print(
-            "All servers running. Web UI: http://127.0.0.1:8000/ (Press Ctrl+C to stop)"
-        )
+        host_module, host_url = HOST
+        processes.append(_start(host_module))
+        _wait_until_ready(host_module, host_url, processes[-1])
+        print(f"All servers running. Web UI: {host_url}/ (Press Ctrl+C to stop)")
 
         while True:
-            for proc in processes:
+            for (module, _), proc in zip((*SPECIALISTS, HOST), processes, strict=True):
                 if proc.poll() is not None:
-                    sys.exit(proc.returncode or 0)
+                    raise SystemExit(f"{module} stopped. Stopping the others.")
             time.sleep(0.5)
     except KeyboardInterrupt:
         print("\nStopping all servers...")

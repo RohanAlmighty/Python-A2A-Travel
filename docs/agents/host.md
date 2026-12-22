@@ -10,9 +10,8 @@ Routes traveler questions to specialist agents discovered through their A2A Agen
 - Route each question with one Gemini Decision 2 `choice` question over the discovered skills, plus `other`.
 - Send the question to the chosen specialist over A2A and return its reply unchanged.
 - Answer out-of-scope questions with a list of what the Host can help with. No specialist is called.
-
 - Forward the traveler's reply to a specialist that is waiting for input, without routing it again.
-- Serve on port `8000`.
+- Serve the A2A API and the web UI on port `8000`.
 
 ## 🔀 Routing
 
@@ -56,12 +55,12 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `agent_card.py` | Host Agent Card and skill. |
 | `executor.py` | A2A executor that maps Host answers to task states. |
 | `server.py` | A2A REST server and web page on port `8000`. |
-| `web_page.py` | Serves the page with the discovered agents filled in. |
+| `web_page.py` | Serves the page with the discovered agents and configured models filled in. |
 | `web/` | Page markup, styles, and script. No framework or build step. |
 
 ## 💬 Agent CLI
 
-Start the Travel & Bookings server (`9001`) and the Support server (`9002`) first. The Host discovers both at startup.
+To run everything at once, see [Quickstart](../quickstart.md#11-run-all-servers-at-once--use-the-web-ui). To run the CLI on its own, start the Travel & Bookings server (`9001`) and the Support server (`9002`) first. The Host discovers both at startup.
 
 ```bash
 uv run python -B -m travel_a2a.host.cli "What bookings do I have?" --traveler aarav.mehta@example.com
@@ -100,7 +99,7 @@ Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A
 - **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
 - **Chat:** ask a question and answer confirmations with the Yes and No buttons.
 - **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
-- **Steps:** each step with the time it took. Hidden until the first message.
+- **Steps:** each step with its model and the time it took. Hidden until the first message. Models come from `models.json` when the server starts; the agents do not report them.
 
 A switch changes between the light and dark themes. The first visit follows the system setting, and the choice is saved in the browser.
 

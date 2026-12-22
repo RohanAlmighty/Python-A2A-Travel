@@ -72,6 +72,11 @@ function agentIcon(name) {
   return /support/i.test(name) ? "support" : "other";
 }
 
+// Configured models, not reported by the agents. Support searches past cases before every resolution.
+function agentModels(name) {
+  return agentIcon(name) === "support" ? `${models.chat} + ${models.embedding}` : models.chat;
+}
+
 function shortLabel(name) {
   if (/booking/i.test(name)) return "Bookings";
   return name.replace(/\s+Agent$/i, "");
@@ -144,21 +149,12 @@ function addStep(label, state = "", model = "") {
   finishStep();
   const item = document.createElement("li");
   item.className = state;
-  const text = document.createElement("span");
-  text.className = "step-label";
-  text.textContent = label;
-  const meta = document.createElement("span");
-  meta.className = "meta";
-  if (model) {
-    const tag = document.createElement("span");
-    tag.className = "model";
-    tag.textContent = model;
-    meta.append(tag);
+  for (const [className, text] of [["label", label], ["time", ""], ["model", model]]) {
+    const part = document.createElement("span");
+    part.className = className;
+    part.textContent = text;
+    item.append(part);
   }
-  const time = document.createElement("span");
-  time.className = "time";
-  meta.append(time);
-  item.append(text, meta);
   $("steps").append(item);
   item.scrollIntoView({ block: "nearest" });
   if (state === "current") currentStep = { item, start: performance.now() };
@@ -282,8 +278,7 @@ function showProgress({ step, agent, skill }) {
     setNode(agent, "current working", "Working");
     setEdge(agent, "active");
     travel(agent);
-    const used = skill === "search_past_cases" ? `${models.chat} + ${models.embedding}` : models.chat;
-    addStep(`${agent}: ${skill.replaceAll("_", " ")}`, "current", used);
+    addStep(`${shortLabel(agent)}: ${skill.replaceAll("_", " ")}`, "current", agentModels(agent));
   } else if (step === "received") {
     showThinking("Returning reply…");
     setNode("host", "current", "Returning reply");

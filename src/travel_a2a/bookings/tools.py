@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from langchain_core.tools import BaseTool, InjectedToolCallId, tool
@@ -226,7 +226,7 @@ def reserve_seat(
         flight_id=flight.id,
         booking_ref=f"TRV-{uuid.uuid4().hex[:6].upper()}",
         status="CONFIRMED",
-        booked_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        booked_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         request_id=request_id,
     )
     session.add(booking)

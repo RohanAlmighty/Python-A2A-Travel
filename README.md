@@ -13,8 +13,8 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 | Agent | Stack | Capabilities |
 | --- | --- | --- |
 | 🛫 [**Travel & Bookings Agent**](docs/agents/bookings.md) | LangGraph, SQLite (SQLAlchemy) | Search flights, list bookings, book flights (with confirmation) |
-| 🛟 [**Support Agent**](docs/agents/support.md) | LangGraph, `sqlite-vec`, Gemini Embedding 2 | Find similar past cases, propose resolutions, confirm credits and refunds |
-| 🧭 [**Host Agent**](docs/agents/host.md) | A2A client, Gemini Decision 2 | Discover agents, route questions, keep conversation state |
+| 🛟 [**Support Agent**](docs/agents/support.md) | LangGraph, `sqlite-vec`, Gemini Embedding 2 | Find similar past cases, propose resolutions, record validated credits and refunds |
+| 🧭 [**Host Agent**](docs/agents/host.md) | A2A client and server, Gemini Decision 2 | Discover agents, route questions, keep conversation state, serve the web UI |
 
 ## ✅ Prerequisites
 
@@ -25,9 +25,12 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 ## 🚀 Getting Started
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # then add your GEMINI_API_KEY
 uv sync
+uv run python -B -m travel_a2a.run_all
 ```
+
+This starts all three servers and seeds the databases on the first run. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) to chat, and press `Ctrl+C` to stop everything.
 
 ## 📚 Documentation
 
@@ -38,8 +41,8 @@ uv sync
 | 🗂️ [Project Structure](docs/project-structure.md) | Repository directory layout and module responsibilities |
 | 🗺️ [Roadmap](docs/roadmap.md) | Status of each capability and what is next |
 | 🛫 [Travel & Bookings Agent](docs/agents/bookings.md) | Flight search, bookings lookup, and reservation data model |
-| 🛟 [Support Agent](docs/agents/support.md) | Semantic case search (`sqlite-vec`) and credit/refund confirmation flow |
-| 🧭 [Host Agent](docs/agents/host.md) | Agent Card discovery, Decision 2 routing, and multi-turn orchestration |
+| 🛟 [Support Agent](docs/agents/support.md) | Semantic case search (`sqlite-vec`) and validated credits and refunds |
+| 🧭 [Host Agent](docs/agents/host.md) | Agent Card discovery, Decision 2 routing, multi-turn orchestration, and web UI |
 
 ## 📄 License
 

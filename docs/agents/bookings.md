@@ -2,6 +2,8 @@
 
 Handles flight search, existing bookings lookup, and flight reservations backed by SQLite (SQLAlchemy).
 
+> ✅ **Status:** Data, CLI agent, confirmation pause, and A2A server built.
+
 ## 🎯 Responsibilities
 
 - Search available flights by airport code or city name and optional departure date/month.
@@ -11,11 +13,11 @@ Handles flight search, existing bookings lookup, and flight reservations backed 
 
 ## 🧰 Tools
 
-| Tool | Status | Description |
-| --- | --- | --- |
-| `search_flights` | ✅ Ready | Search flights with available seats between two airports or cities. |
-| `list_my_bookings` | ✅ Ready | List all bookings for the current traveler. |
-| `book_flight` | ✅ Ready | Reserve a seat after the traveler confirms. Pauses with `interrupt()` and resumes with `Command(resume=...)`. |
+| Tool | Description |
+| --- | --- |
+| `search_flights` | Search flights with available seats between two airports or cities. |
+| `list_my_bookings` | List all bookings for the current traveler. |
+| `book_flight` | Reserve a seat after the traveler confirms. Pauses with `interrupt()` and resumes with `Command(resume=...)`. |
 
 ## 💾 Checkpoints
 
@@ -67,6 +69,6 @@ Stored in `data/bookings.db` via SQLAlchemy ORM, seeded from synthetic JSON fixt
 - `itineraries` & `itinerary_days` — trip plans and daily summaries
 - `preference_notes` — traveler seat and meal preferences
 
-## 🚀 Running Standalone
+## 🛠️ Commands
 
 See [Quickstart & Run Guide](../quickstart.md) for seeding and CLI commands.

@@ -1,4 +1,4 @@
-"""LangGraph agent for the Support Agent (past-case search, bookings lookup, and credit or refund confirmation)."""
+"""LangGraph agent for the Support Agent (past-case search, bookings lookup, and validated credits and refunds)."""
 
 from datetime import date
 from pathlib import Path

@@ -1,8 +1,8 @@
-"""LangChain tools for the Support Agent: past-case search, the traveler's bookings, and confirmed credits and refunds."""
+"""LangChain tools for the Support Agent: past-case search, the traveler's bookings, and validated credits and refunds."""
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated
 
 from langchain_core.tools import BaseTool, InjectedToolCallId, tool
@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from travel_a2a.bookings.db import Booking, Flight, Traveler
 from travel_a2a.support.db import SupportAction, SupportCase, search_cases
 
-ACTION_TYPES: frozenset[str] = frozenset({"credit", "refund"})
 DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(r"\$(\d+)")
 
 
@@ -110,10 +109,10 @@ def _action_to_dict(action: SupportAction) -> dict[str, object]:
 def find_action_by_request(
     session: Session, request_id: str
 ) -> dict[str, object] | None:
-    """Find an action saved for a given tool call, so a retried confirmation returns it.
+    """Find an action saved for a given tool call, so a retried call returns it.
 
     :param session: Open SQLAlchemy session.
-    :param request_id: Tool call ID that made the original confirmation.
+    :param request_id: Tool call ID that recorded the action.
     :return: The saved action as a dictionary, or None.
     """
     action = session.scalar(
@@ -131,7 +130,7 @@ def record_action(
     reason: str,
     request_id: str,
 ) -> dict[str, object]:
-    """Save a confirmed credit or refund. Saving the same ``request_id`` twice returns the first row.
+    """Save a validated credit or refund. Saving the same ``request_id`` twice returns the first row.
 
     :param engine: SQLAlchemy engine for the support database.
     :param traveler_email: Traveler the action is for.
@@ -139,7 +138,7 @@ def record_action(
     :param action_type: ``credit`` or ``refund``.
     :param amount_usd: Amount in US dollars.
     :param reason: Short reason shown to the traveler and stored with the action.
-    :param request_id: Tool call ID, unique per confirmation.
+    :param request_id: Tool call ID, unique per action.
     :return: The saved action as a dictionary.
     :raises IntegrityError: If the insert fails for a reason other than a repeated ``request_id``.
     """
@@ -157,7 +156,7 @@ def record_action(
                 amount_usd=amount_usd,
                 reason=reason,
                 status="confirmed",
-                created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                created_at=datetime.now(UTC).isoformat(timespec="seconds"),
                 request_id=request_id,
             )
             session.add(action)

@@ -77,7 +77,7 @@ Tasks are held in memory, so they are lost on restart. Recorded credits and refu
 - Vectors are 768 dimensions (`EMBEDDING_DIMENSIONS` in `support/embeddings.py`). The model ID comes from `models.json`.
 - Search returns the closest cases by distance, where a lower distance means a closer match.
 
-## 🧭 Commands
+## 🛠️ Commands
 
 Seed the index (calls Gemini once per case; skipped if the database already has cases):
 

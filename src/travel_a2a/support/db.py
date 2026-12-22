@@ -41,7 +41,7 @@ class SupportCase(Base):
 
 
 class SupportAction(Base):
-    """Credit or refund the traveler confirmed. ``request_id`` makes a retried confirmation safe."""
+    """Validated credit or refund for a traveler. ``request_id`` makes a retried call safe."""
 
     __tablename__ = "support_actions"
 
