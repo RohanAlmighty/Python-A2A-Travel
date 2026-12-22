@@ -44,10 +44,12 @@ Python-A2A-Travel/
 │       │   ├── agent_card.py      # 📇 Agent Card and skills
 │       │   ├── executor.py        # 🔁 A2A executor: runs graph and publishes task states
 │       │   └── server.py          # 🌐 A2A REST server on port 9002
-│       └── host/                  # 🧭 Host Agent (port 8000)
-│           ├── router.py          # 🔀 Agent Card discovery and Gemini Decision 2 routing
-│           ├── graph.py           # 🕸️ Orchestrator graph and multi-turn state
-│           └── server.py          # 🖥️ Host A2A server and CLI entrypoint
+│       └── host/                  # 🧭 Host Agent (server on port 8000 planned)
+│           ├── discovery.py       # 🔎 Agent Card discovery and skill index
+│           ├── routing.py         # 🔀 Gemini Decision 2 skill routing (choice over skills plus other)
+│           ├── delegate.py        # 📡 A2A message to a specialist and its reply
+│           ├── agent.py           # 🧭 Route one question, then delegate or answer out of scope
+│           └── cli.py             # 💬 Command-line runner for the Host
 ├── .env.example
 ├── .gitignore
 ├── LICENSE

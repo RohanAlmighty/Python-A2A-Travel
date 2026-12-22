@@ -9,6 +9,6 @@ Status of each capability. Items are checked off after they are tested end to en
 - [x] **Support data**: `sqlite-vec` schema, synthetic resolved cases embedded with Gemini Embedding 2, and a similarity search check.
 - [x] **Support agent (CLI)**: search past cases, propose a resolution, and record validated credits or refunds.
 - [x] **Support over A2A**: expose the support agent as an A2A server on port `9002`.
-- [ ] **Host routing**: discover both Agent Cards and route questions with Gemini Decision 2.
+- [x] **Host routing**: discover both Agent Cards and route questions with Gemini Decision 2.
 - [ ] **Host end-to-end**: multi-turn booking with a confirmation pause through the Host Agent on port `8000`.
 - [ ] **Polish**: final documentation review, end-to-end run order, and cleanup.

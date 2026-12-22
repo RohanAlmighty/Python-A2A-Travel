@@ -4,21 +4,21 @@ All models come from Google Gemini. Model IDs are set in `src/travel_a2a/models.
 
 | Role | Model ID | Stage | Used in |
 | --- | --- | --- | --- |
-| 💬 Chat | `gemini-3.5-flash-lite` | Stable | All agents (tool calls & final replies) |
-| 🧭 Routing | `gemini-decision-2` | Preview | Host Agent (skill & agent routing) |
+| 💬 Chat | `gemini-3.5-flash-lite` | Stable | Bookings and Support agents (tool calls & final replies) |
+| 🧭 Routing | `gemini-decision-2` | Preview | Host Agent (skill routing) |
 | 🔍 Embeddings | `gemini-embedding-2` | Stable (GA) | Support Agent (similar case search) |
 
 ## 💬 Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)
 
 - **What it does:** A fast, low-cost multimodal generative model designed for high-throughput agentic workflows, tool calling, and structured outputs.
-- **Why & where it's used:** Powers tool-argument generation and final user-facing replies across all three agents (Travel & Bookings, Support, and Host) where low latency and reliable function calling matter most.
+- **Why & where it's used:** Powers tool-argument generation and final user-facing replies in the Travel & Bookings and Support agents, where low latency and reliable function calling matter most. The Host passes specialist replies through unchanged, so it does not use this model.
 - **Key specs:** 1,048,576 input token limit, 65,536 output token limit; supports function calling, structured outputs, and thinking.
 - **Official docs:** [Gemini 3.5 Flash-Lite — Google AI Studio](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
 
 ## 🧭 Gemini Decision 2 (`gemini-decision-2`)
 
 - **What it does:** A specialized decision model for the Decisions API that evaluates structured yes/no (`noul`), single-select (`choice`), and rubric (`score`) questions in a single pass with zero generated text tokens.
-- **Why & where it's used:** Powers request routing in the Host Agent — picking between discovered agent skills (`choice`) and checking whether each specialist applies (`noul`) — avoiding brittle text parsing and extra output latency.
+- **Why & where it's used:** Powers request routing in the Host Agent. One `choice` question picks a discovered skill, or `other` for out-of-scope questions, avoiding brittle text parsing and extra output latency.
 - **Key specs:** 262,144 input token limit, 0 output tokens; evaluates up to 1,000 typed questions per request and returns calibrated probabilities.
 - **Official docs:** [Gemini Decision 2](https://aistudio.google.com/docs/models/gemini-decision-2) · [Decisions API](https://aistudio.google.com/docs/decisions-api)
 

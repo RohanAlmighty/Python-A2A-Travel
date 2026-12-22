@@ -124,3 +124,16 @@ curl -s -X POST http://127.0.0.1:9002/message:send \
   -H 'A2A-Version: 1.0' \
   -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"My flight to Tokyo was cancelled, I want my money back"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
 ```
+
+## 9. Route Questions with the Host Agent
+
+The Host reads the Agent Cards of the Bookings and Support servers, so start both first (sections 5 and 8). In a third terminal:
+
+```bash
+uv run python -B -m travel_a2a.host.cli "What bookings do I have?" --traveler aarav.mehta@example.com
+uv run python -B -m travel_a2a.host.cli "Find me flights from Delhi to Tokyo" --traveler aarav.mehta@example.com
+uv run python -B -m travel_a2a.host.cli "Show me past cases about checked bags that did not arrive" --traveler aarav.mehta@example.com
+uv run python -B -m travel_a2a.host.cli "Write me a poem about the sea" --traveler aarav.mehta@example.com
+```
+
+Each run prints the route (skill, agent, and confidence), then the reply. The last command is out of scope, so no specialist is called. A booking that asks for confirmation shows the prompt. Answering it is handled in Host end-to-end.

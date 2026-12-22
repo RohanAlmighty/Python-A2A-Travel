@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "a2a-sdk[http-server]>=1.4.1",
     "google-genai>=3.2.0",
+    "httpx>=0.28",
     "langchain-core",
     "langchain-google-genai>=4.4.3",
     "langgraph",

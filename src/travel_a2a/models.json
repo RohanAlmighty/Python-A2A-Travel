@@ -2,12 +2,12 @@
   "chat": {
     "model": "gemini-3.5-flash-lite",
     "stage": "stable",
-    "purpose": "Tool calls and final replies in every agent"
+    "purpose": "Tool calls and final replies in the Bookings and Support agents"
   },
   "routing": {
     "model": "gemini-decision-2",
     "stage": "preview",
-    "purpose": "Host Agent skill and agent routing"
+    "purpose": "Host Agent skill routing"
   },
   "embedding": {
     "model": "gemini-embedding-2",
