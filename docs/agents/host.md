@@ -2,7 +2,7 @@
 
 Routes traveler questions to specialist agents discovered through their A2A Agent Cards.
 
-> 🚧 **Status:** Routing built (discovery, Decision 2 routing, delegation, and CLI). The server on port `8000` and multi-turn replies are next.
+> ✅ **Status:** Routing, multi-turn confirmations, CLI, and A2A server built.
 
 ## 🎯 Responsibilities
 
@@ -11,14 +11,15 @@ Routes traveler questions to specialist agents discovered through their A2A Agen
 - Send the question to the chosen specialist over A2A and return its reply unchanged.
 - Answer out-of-scope questions with a list of what the Host can help with. No specialist is called.
 
-Planned for Host end-to-end: forward follow-up replies to a paused `TASK_STATE_INPUT_REQUIRED` task, keep multi-turn state, and serve on port `8000`.
+- Forward the traveler's reply to a specialist that is waiting for input, without routing it again.
+- Serve on port `8000`.
 
 ## 🔀 Routing
 
 | Setting | Value |
 | --- | --- |
 | Model | `gemini-decision-2` (`routing` in `models.json`), Decisions API on `v1beta` |
-| Question | `route`, type `choice`, asked on every message |
+| Question | `route`, type `choice`, asked on every message unless a specialist is waiting for a reply |
 | Options | Each discovered skill ID, described by its name and description from the card, plus `other` |
 | Threshold | `0.5` (`ROUTE_CONFIDENCE_THRESHOLD`). A skill must hold a majority of the probability. |
 
@@ -33,7 +34,15 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 - The Host sends one `SendMessageRequest` over the `HTTP+JSON` binding, with streaming off, and waits for the final task.
 - The traveler email goes in request metadata as `traveler_email`, the same key the specialists read.
 - The specialist's reply passes through unchanged. The Host does not rewrite it, so amounts and booking references stay exact.
-- The A2A task state is returned with the reply. A `TASK_STATE_INPUT_REQUIRED` reply is shown with a note. Its follow-up is handled in Host end-to-end.
+- The specialist's A2A task state is returned with the reply.
+
+## 🔁 Multi-Turn Conversations
+
+- When a specialist returns `TASK_STATE_INPUT_REQUIRED`, the Host remembers the paused task for that conversation (`context_id`).
+- The next message in the conversation goes straight to that specialist and answers the same task.
+- If that call fails, the Host keeps waiting, so the reply can be sent again.
+- Specialists get their own conversation ID, which stays the same across turns so they keep their history. Canceling a Host task changes it, so a later "yes" cannot confirm the old booking.
+- A conversation belongs to the traveler who started it. Messages from another traveler are rejected.
 
 ## 🧩 Modules
 
@@ -42,8 +51,11 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `discovery.py` | Fetches Agent Cards and indexes skills by ID. Rejects duplicate skill IDs. |
 | `routing.py` | Builds the choice question and calls the Decisions API. Holds the threshold. |
 | `delegate.py` | Sends one message to a specialist over A2A and reads the reply and task state. |
-| `agent.py` | Routes one question, then delegates or returns the out-of-scope reply. |
-| `cli.py` | Command-line runner that prints the route and the reply. |
+| `agent.py` | Holds conversation state. Routes a message, or forwards it to the waiting specialist. |
+| `cli.py` | Command-line runner that prints the route and the reply, and prompts for confirmations. |
+| `agent_card.py` | Host Agent Card and skill. |
+| `executor.py` | A2A executor that maps Host answers to task states. |
+| `server.py` | A2A REST server on port `8000`. |
 
 ## 💬 Agent CLI
 
@@ -53,20 +65,33 @@ Start the Travel & Bookings server (`9001`) and the Support server (`9002`) firs
 uv run python -B -m travel_a2a.host.cli "What bookings do I have?" --traveler aarav.mehta@example.com
 ```
 
-The output shows the chosen skill, the agent, and the confidence, then the reply.
+The output shows the chosen skill and agent, then the reply. When a specialist asks for confirmation, type the answer at the `>` prompt. The CLI does not need the Host server.
+
+## 🌐 A2A Server
+
+The server discovers both specialists at startup, so start them first. Requests need the `A2A-Version: 1.0` header and `traveler_email` in the request metadata.
+
+| Outcome | Task state |
+| --- | --- |
+| Reply from a specialist, or out-of-scope reply | `TASK_STATE_COMPLETED` |
+| Specialist is waiting for confirmation | `TASK_STATE_INPUT_REQUIRED` |
+| Missing traveler, wrong traveler, or failed call | `TASK_STATE_FAILED` |
+
+To answer a confirmation, send the next message with the `contextId` and `taskId` from the response.
 
 ## 🗄️ Storage
 
-None yet. Host end-to-end adds `data/checkpoints-host.db` for multi-turn state.
+None. Conversations and tasks are kept in memory and are lost when the server restarts.
 
 ## ⚠️ Current Limits
 
 - One specialist per question. A question that needs both agents is routed to the best single skill.
-- Routing is stateless. Each question is routed on its own.
-- A confirmation prompt from a specialist is shown, but the Host does not yet send the yes or no back.
+- Each new question is routed on its own, without earlier messages.
+- The traveler email is trusted as sent. There is no login.
 
 ## 🛠️ Commands
 
 ```bash
 uv run python -B -m travel_a2a.host.cli "<question>" --traveler <email>
+uv run python -B -m travel_a2a.host.server
 ```

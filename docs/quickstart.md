@@ -136,4 +136,36 @@ uv run python -B -m travel_a2a.host.cli "Show me past cases about checked bags t
 uv run python -B -m travel_a2a.host.cli "Write me a poem about the sea" --traveler aarav.mehta@example.com
 ```
 
-Each run prints the route (skill, agent, and confidence), then the reply. The last command is out of scope, so no specialist is called. A booking that asks for confirmation shows the prompt. Answering it is handled in Host end-to-end.
+Each run prints the route (skill and agent), then the reply. The last command is out of scope, so no specialist is called.
+
+Book a flight and type `yes` or `no` at the `>` prompt. Answering `yes` saves the booking:
+
+```bash
+uv run python -B -m travel_a2a.host.cli "Book flight JL-030 from Delhi to Tokyo on 2027-01-18" --traveler aarav.mehta@example.com
+```
+
+## 10. Run the Host A2A Server
+
+With the Bookings and Support servers running, start the Host on port `8000`:
+
+```bash
+uv run python -B -m travel_a2a.host.server
+```
+
+In another terminal, request a booking:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/message:send \
+  -H 'Content-Type: application/json' \
+  -H 'A2A-Version: 1.0' \
+  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"Book flight JL-030 from Delhi to Tokyo on 2027-01-18"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+```
+
+The task returns `TASK_STATE_INPUT_REQUIRED`. Reply with its `id` as `taskId` and its `contextId`:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/message:send \
+  -H 'Content-Type: application/json' \
+  -H 'A2A-Version: 1.0' \
+  -d '{"message":{"messageId":"msg-2","taskId":"<task id>","contextId":"<context id>","role":"ROLE_USER","parts":[{"text":"yes"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+```

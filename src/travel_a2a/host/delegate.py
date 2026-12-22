@@ -25,10 +25,12 @@ class AgentReply:
 
     :ivar text: Text of the agent's reply, or of its prompt when it is waiting for input.
     :ivar state: A2A task state name, for example ``TASK_STATE_COMPLETED``.
+    :ivar task_id: ID of the specialist's task, needed to answer a paused task.
     """
 
     text: str
     state: str
+    task_id: str
 
 
 def _task_text(task: Task) -> str:
@@ -43,20 +45,28 @@ def _task_text(task: Task) -> str:
 
 
 async def send_to_agent(
-    card: AgentCard, message: str, traveler_email: str
+    card: AgentCard,
+    message: str,
+    traveler_email: str,
+    context_id: str,
+    task_id: str | None = None,
 ) -> AgentReply:
     """Send one user message to a specialist and wait for its final task state.
 
     :param card: Agent Card of the specialist to call.
     :param message: Traveler question, forwarded unchanged.
     :param traveler_email: Traveler the specialist serves. Sent as request metadata.
-    :return: The agent's reply text and final task state.
+    :param context_id: Conversation ID, shared with the specialist so it keeps its history.
+    :param task_id: Paused task this message answers, or ``None`` to start a new task.
+    :return: The agent's reply text, final task state, and task ID.
     :raises a2a.client.A2AError: If the agent cannot be reached or returns an error.
     """
     metadata = Struct()
     metadata.update({TRAVELER_METADATA_KEY: traveler_email})
     request = SendMessageRequest(
-        message=new_text_message(message, role=Role.ROLE_USER),
+        message=new_text_message(
+            message, context_id=context_id, task_id=task_id, role=Role.ROLE_USER
+        ),
         metadata=metadata,
     )
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as http_client:
@@ -68,10 +78,12 @@ async def send_to_agent(
         client = ClientFactory(config).create(card)
         state = TaskState.TASK_STATE_UNSPECIFIED
         text = ""
+        reply_task_id = task_id or ""
         async for response in client.send_message(request):
             if response.HasField("task"):
                 state = response.task.status.state
+                reply_task_id = response.task.id
                 text = _task_text(response.task) or text
             elif response.HasField("message"):
                 text = "\n".join(get_text_parts(response.message.parts))
-    return AgentReply(text=text, state=TaskState.Name(state))
+    return AgentReply(text=text, state=TaskState.Name(state), task_id=reply_task_id)

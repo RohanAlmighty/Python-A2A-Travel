@@ -20,7 +20,6 @@ Python-A2A-Travel/
 │       ├── models.json            # 🤖 Model IDs, stages, and roles (chat, routing, embedding)
 │       ├── prompts.py             # 📝 Prompt template loader
 │       ├── checkpointing.py       # 💾 Shared LangGraph SqliteSaver helper (rollback-journal mode)
-│       ├── a2a_utils.py           # 🔌 Shared A2A server/client and LangGraph-to-A2A executor bridge
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader
 │       │   ├── seed_data.json     # 🌱 Synthetic travelers, flights, and bookings
@@ -44,12 +43,15 @@ Python-A2A-Travel/
 │       │   ├── agent_card.py      # 📇 Agent Card and skills
 │       │   ├── executor.py        # 🔁 A2A executor: runs graph and publishes task states
 │       │   └── server.py          # 🌐 A2A REST server on port 9002
-│       └── host/                  # 🧭 Host Agent (server on port 8000 planned)
+│       └── host/                  # 🧭 Host Agent (port 8000)
 │           ├── discovery.py       # 🔎 Agent Card discovery and skill index
 │           ├── routing.py         # 🔀 Gemini Decision 2 skill routing (choice over skills plus other)
 │           ├── delegate.py        # 📡 A2A message to a specialist and its reply
-│           ├── agent.py           # 🧭 Route one question, then delegate or answer out of scope
-│           └── cli.py             # 💬 Command-line runner for the Host
+│           ├── agent.py           # 🧭 Conversation state, routing, and replies to paused tasks
+│           ├── cli.py             # 💬 Command-line runner for the Host
+│           ├── agent_card.py      # 📇 Agent Card and skill
+│           ├── executor.py        # 🔁 A2A executor: publishes Host answers as task states
+│           └── server.py          # 🌐 A2A REST server on port 8000
 ├── .env.example
 ├── .gitignore
 ├── LICENSE
