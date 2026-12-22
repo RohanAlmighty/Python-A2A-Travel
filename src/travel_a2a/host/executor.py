@@ -60,10 +60,20 @@ class HostExecutor(AgentExecutor):
             )
             return
 
-        await updater.update_status(TaskState.TASK_STATE_WORKING)
+        async def publish_step(step: dict[str, str]) -> None:
+            """Stream one progress step as metadata on a working status update.
+
+            :param step: Progress step from the Host Agent.
+            :return: None.
+            """
+            await updater.update_status(TaskState.TASK_STATE_WORKING, metadata=step)
+
         try:
             answer = await self._host.answer(
-                context.get_user_input(), traveler_email, context.context_id
+                context.get_user_input(),
+                traveler_email,
+                context.context_id,
+                on_step=publish_step,
             )
             text, state = answer.text, TaskState.Value(answer.state)
         except ValueError as error:

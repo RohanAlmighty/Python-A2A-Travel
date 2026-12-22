@@ -24,7 +24,7 @@ def build_agent_card(url: str) -> AgentCard:
                 protocol_version=PROTOCOL_VERSION,
             )
         ],
-        capabilities=AgentCapabilities(streaming=False, push_notifications=False),
+        capabilities=AgentCapabilities(streaming=True, push_notifications=False),
         default_input_modes=["text/plain"],
         default_output_modes=["text/plain"],
         skills=[

@@ -2,7 +2,7 @@
 
 Routes traveler questions to specialist agents discovered through their A2A Agent Cards.
 
-> ✅ **Status:** Routing, multi-turn confirmations, CLI, and A2A server built.
+> ✅ **Status:** Routing, multi-turn confirmations, CLI, A2A server, and web UI built.
 
 ## 🎯 Responsibilities
 
@@ -55,7 +55,9 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `cli.py` | Command-line runner that prints the route and the reply, and prompts for confirmations. |
 | `agent_card.py` | Host Agent Card and skill. |
 | `executor.py` | A2A executor that maps Host answers to task states. |
-| `server.py` | A2A REST server on port `8000`. |
+| `server.py` | A2A REST server and web page on port `8000`. |
+| `web_page.py` | Serves the page with the discovered agents filled in. |
+| `web/` | Page markup, styles, and script. No framework or build step. |
 
 ## 💬 Agent CLI
 
@@ -79,6 +81,31 @@ The server discovers both specialists at startup, so start them first. Requests 
 
 To answer a confirmation, send the next message with the `contextId` and `taskId` from the response.
 
+### Streaming
+
+`POST /message:stream` sends live status updates as server-sent events. Each `TASK_STATE_WORKING` update carries one step in its metadata:
+
+| `step` | Meaning | Extra metadata |
+| --- | --- | --- |
+| `routing` | The Host is choosing a skill. Skipped when a specialist is waiting for a reply. | None |
+| `sent` | The message was sent to a specialist. | `agent`, `skill` |
+| `received` | The specialist replied. | `agent`, `skill` |
+
+The last update carries the reply and the final task state.
+
+## 🖥️ Web UI
+
+Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A2A client of `/message:stream`.
+
+- **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
+- **Chat:** ask a question and answer confirmations with the Yes and No buttons.
+- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
+- **Steps:** each step with the time it took. Hidden until the first message.
+
+A switch changes between the light and dark themes. The first visit follows the system setting, and the choice is saved in the browser.
+
+Animations are reduced when the system is set to limit motion.
+
 ## 🗄️ Storage
 
 None. Conversations and tasks are kept in memory and are lost when the server restarts.
@@ -87,7 +114,9 @@ None. Conversations and tasks are kept in memory and are lost when the server re
 
 - One specialist per question. A question that needs both agents is routed to the best single skill.
 - Each new question is routed on its own, without earlier messages.
-- The traveler email is trusted as sent. There is no login.
+- The traveler email is trusted as sent. There is no login, so run the server locally only.
+- The web UI shows what the Host sees. Tool calls inside a specialist are not shown.
+- The sign-in screen lists the two seeded travelers, which are set in `web/app.js`.
 
 ## 🛠️ Commands
 

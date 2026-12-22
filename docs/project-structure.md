@@ -20,6 +20,7 @@ Python-A2A-Travel/
 │       ├── models.json            # 🤖 Model IDs, stages, and roles (chat, routing, embedding)
 │       ├── prompts.py             # 📝 Prompt template loader
 │       ├── checkpointing.py       # 💾 Shared LangGraph SqliteSaver helper (rollback-journal mode)
+│       ├── run_all.py             # 🚀 Start Bookings, Support, and Host servers together (Ctrl+C stops all)
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader
 │       │   ├── seed_data.json     # 🌱 Synthetic travelers, flights, and bookings
@@ -51,7 +52,9 @@ Python-A2A-Travel/
 │           ├── cli.py             # 💬 Command-line runner for the Host
 │           ├── agent_card.py      # 📇 Agent Card and skill
 │           ├── executor.py        # 🔁 A2A executor: publishes Host answers as task states
-│           └── server.py          # 🌐 A2A REST server on port 8000
+│           ├── server.py          # 🌐 A2A REST server and web page on port 8000
+│           ├── web_page.py        # 📄 Page route with the discovered agents filled in
+│           └── web/               # 🖥️ Web UI: index.html, style.css, app.js
 ├── .env.example
 ├── .gitignore
 ├── LICENSE

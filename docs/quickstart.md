@@ -169,3 +169,15 @@ curl -s -X POST http://127.0.0.1:8000/message:send \
   -H 'A2A-Version: 1.0' \
   -d '{"message":{"messageId":"msg-2","taskId":"<task id>","contextId":"<context id>","role":"ROLE_USER","parts":[{"text":"yes"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
 ```
+
+## 11. Run All Servers at Once & Use the Web UI
+
+Start the Bookings (9001), Support (9002), and Host (8000) servers with a single command:
+
+```bash
+uv run python -B -m travel_a2a.run_all
+```
+
+Press `Ctrl+C` in that terminal to stop all three servers together.
+
+Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Choose a traveler to sign in, then ask a question and watch the request move between agents. Answering **Yes** to a booking saves it.

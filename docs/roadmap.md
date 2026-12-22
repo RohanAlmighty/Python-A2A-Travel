@@ -11,6 +11,6 @@ Status of each capability. Items are checked off after they are tested end to en
 - [x] **Support over A2A**: expose the support agent as an A2A server on port `9002`.
 - [x] **Host routing**: discover both Agent Cards and route questions with Gemini Decision 2.
 - [x] **Host end-to-end**: multi-turn booking with a confirmation pause through the Host Agent on port `8000`.
-- [ ] **Web UI**: chat with the Host Agent in the browser, answer confirmations with yes/no buttons, and watch each request flow between agents through live status updates.
+- [x] **Web UI**: chat with the Host Agent in the browser, answer confirmations with yes/no buttons, and watch each request flow between agents through live status updates.
 - [ ] **Agent-to-agent calls**: let one specialist agent ask another for help over A2A, limited to one hop, starting with the support agent requesting booking details from the bookings agent.
 - [ ] **Polish**: final documentation review, end-to-end run order, and cleanup.

@@ -2,7 +2,7 @@
 
 import asyncio
 import uuid
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 
 from a2a.client.errors import A2AError
@@ -14,6 +14,17 @@ from travel_a2a.host.routing import decide_route
 
 COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
 INPUT_REQUIRED_STATE: str = "TASK_STATE_INPUT_REQUIRED"
+
+# Receives one progress step as metadata: ``step`` is ``routing``, ``sent``, or ``received``.
+StepCallback = Callable[[dict[str, str]], Awaitable[None]]
+
+
+async def ignore_step(_step: dict[str, str]) -> None:
+    """Discard a progress step. Used by callers that only need the final answer.
+
+    :param _step: Progress step (unused).
+    :return: None.
+    """
 
 
 @dataclass(frozen=True)
@@ -98,13 +109,18 @@ class HostAgent:
             conversation.specialist_context_id = str(uuid.uuid4())
 
     async def answer(
-        self, message: str, traveler_email: str, context_id: str
+        self,
+        message: str,
+        traveler_email: str,
+        context_id: str,
+        on_step: StepCallback = ignore_step,
     ) -> HostAnswer:
         """Handle one traveler message.
 
         :param message: Traveler message. Must not be empty.
         :param traveler_email: Traveler the message is from, forwarded to the specialist.
         :param context_id: Conversation ID. Reuse it to answer a paused task.
+        :param on_step: Called as the message is routed, sent, and answered.
         :return: The reply, the route taken, and the task state.
         :raises ValueError: If the message is empty or the conversation belongs to another traveler.
         :raises a2a.client.errors.A2AError: If the specialist cannot be reached or returns an error.
@@ -121,6 +137,7 @@ class HostAgent:
         if pending is not None:
             route = pending.route
         else:
+            await on_step({"step": "routing"})
             decision = await asyncio.to_thread(
                 decide_route, self._decision_client, message, self._routes
             )
@@ -134,6 +151,8 @@ class HostAgent:
                 )
             route = self._routes[skill_id]
 
+        target = {"agent": route.card.name, "skill": route.skill_id}
+        await on_step({"step": "sent", **target})
         try:
             reply = await send_to_agent(
                 route.card,
@@ -149,6 +168,7 @@ class HostAgent:
                 pending.task_id = None
             raise
 
+        await on_step({"step": "received", **target})
         conversation.pending = (
             PendingTask(route, reply.task_id)
             if reply.state == INPUT_REQUIRED_STATE
