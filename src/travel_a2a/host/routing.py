@@ -21,6 +21,27 @@ OTHER_DESCRIPTION: str = (
 )
 
 
+# Added only when there is an earlier exchange, so first messages are routed on their own.
+FOLLOW_UP_INSTRUCTIONS: str = (
+    " Judge the new message. Use the earlier exchange only to understand a short follow-up, "
+    "and ignore it if the new message changes the subject."
+)
+
+
+@dataclass(frozen=True)
+class Exchange:
+    """Last message a specialist answered in a conversation.
+
+    :ivar message: What the traveler wrote.
+    :ivar skill_id: Skill that handled it.
+    :ivar reply: What the specialist answered.
+    """
+
+    message: str
+    skill_id: str
+    reply: str
+
+
 @dataclass(frozen=True)
 class RouteDecision:
     """Result of the routing question.
@@ -76,24 +97,48 @@ def build_criteria(routes: Mapping[str, SkillRoute]) -> dict[str, str]:
     return criteria
 
 
+def build_input(message: str, previous: Exchange | None) -> str:
+    """Build the text the routing model reads.
+
+    :param message: New traveler message.
+    :param previous: Last exchange in the conversation, or ``None`` for a first message.
+    :return: The message alone, or the earlier exchange followed by the message.
+    """
+    if previous is None:
+        return message
+    return (
+        f"Earlier traveler message: {previous.message}\n"
+        f"Skill used: {previous.skill_id}\n"
+        f"Agent reply: {previous.reply}\n\n"
+        f"New traveler message: {message}"
+    )
+
+
 def decide_route(
-    client: genai.Client, message: str, routes: Mapping[str, SkillRoute]
+    client: genai.Client,
+    message: str,
+    routes: Mapping[str, SkillRoute],
+    previous: Exchange | None = None,
 ) -> RouteDecision:
     """Ask the routing model which skill fits the message. Blocking; run it in a worker thread.
 
     :param client: Gemini client from ``create_decision_client``.
     :param message: Traveler question. Must not be empty.
     :param routes: Discovered skills keyed by skill ID.
+    :param previous: Last exchange in the conversation, used to understand a short follow-up.
     :return: The top option with its confidence and per-option probabilities.
     """
     model = load_model_config("routing")["model"]
+    instructions = ROUTE_INSTRUCTIONS
+    if previous is not None:
+        instructions += FOLLOW_UP_INSTRUCTIONS
     result = client.decisions.create(
         model=model,
-        input=message,
+        input=build_input(message, previous),
         questions={
             ROUTE_QUESTION_KEY: {
                 "type": "choice",
-                "instructions": ROUTE_INSTRUCTIONS,
+                "instructions": instructions,
                 "criteria": build_criteria(routes),
             }
         },

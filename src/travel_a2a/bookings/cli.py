@@ -1,4 +1,4 @@
-"""Command-line runner for the Travel & Bookings Agent (search, list, and book with confirmation)."""
+"""Command-line runner for the Travel & Bookings Agent (search, list, and book, change, or cancel with confirmation)."""
 
 import argparse
 import uuid
@@ -13,7 +13,7 @@ from travel_a2a.config import db_path
 
 
 def main() -> None:
-    """Parse CLI arguments, run one question, and answer any booking confirmation prompts.
+    """Parse CLI arguments, run one question, and answer any confirmation prompts.
 
     :return: None.
     :raises SystemExit: If there is nothing to ask or resume.
@@ -24,7 +24,7 @@ def main() -> None:
     parser.add_argument(
         "question",
         nargs="?",
-        help="Question to ask. Omit with --thread-id to resume a paused booking.",
+        help="Question to ask. Omit with --thread-id to resume a paused confirmation.",
     )
     parser.add_argument(
         "--traveler",

@@ -46,6 +46,13 @@ If you stop before answering, the CLI prints a `Thread ID`. Resume that booking 
 uv run python -B -m travel_a2a.bookings.cli --traveler aarav.mehta@example.com --thread-id <THREAD_ID>
 ```
 
+Change or cancel a booking the same way. Use a booking reference from the list in section 3:
+
+```bash
+uv run python -B -m travel_a2a.bookings.cli --traveler aarav.mehta@example.com "Move booking TRV-8421 to flight BA-142"
+uv run python -B -m travel_a2a.bookings.cli --traveler aarav.mehta@example.com "Cancel booking TRV-8421"
+```
+
 ## 5. Run the Bookings A2A Server
 
 Start the server on port `9001`:

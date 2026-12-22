@@ -19,6 +19,7 @@ Routes traveler questions to specialist agents discovered through their A2A Agen
 | --- | --- |
 | Model | `gemini-decision-2` (`routing` in `models.json`), Decisions API on `v1beta` |
 | Question | `route`, type `choice`, asked on every message unless a specialist is waiting for a reply |
+| Input | The message. For a follow-up, also the last exchange with a specialist, so "the second one" can be understood. |
 | Options | Each discovered skill ID, described by its name and description from the card, plus `other` |
 | Threshold | `0.5` (`ROUTE_CONFIDENCE_THRESHOLD`). A skill must hold a majority of the probability. |
 
@@ -26,7 +27,7 @@ Skill descriptions come from the Agent Cards, so a new specialist with new skill
 
 ### Why the threshold is 0.5
 
-Live checks showed that out-of-scope questions score `other` at about 0.99. Real support questions split between a support skill and `other`: a checked-bag complaint scored `search_past_cases` at 0.58 with `other` at 0.39, and a hotel double charge scored `issue_refund` at 0.69. A 0.6 threshold sent those valid requests to the out-of-scope reply, so the threshold is 0.5. The `other` option handles scope, and the threshold only guards against a split between skills.
+Live checks showed that out-of-scope questions score `other` at about 0.99. Real support questions split between a support skill and `other`: with the first skill descriptions, a checked-bag complaint scored `search_past_cases` at 0.58 with `other` at 0.39, and a hotel double charge scored `issue_refund` at 0.69. A 0.6 threshold sent those valid requests to the out-of-scope reply, so the threshold is 0.5. Naming common problems in the `search_past_cases` description later raised the checked-bag score to 0.98, so improve a description before changing the threshold. The `other` option handles scope, and the threshold only guards against a split between skills.
 
 ## 📡 Delegation
 
@@ -112,7 +113,7 @@ None. Conversations and tasks are kept in memory and are lost when the server re
 ## ⚠️ Current Limits
 
 - One specialist per question. A question that needs both agents is routed to the best single skill.
-- Each new question is routed on its own, without earlier messages.
+- Follow-ups are routed with the last exchange only, and each specialist sees only its own part of the conversation. A follow-up that mixes both agents, such as "refund that booking", may need the details again.
 - The traveler email is trusted as sent. There is no login, so run the server locally only.
 - The web UI shows what the Host sees. Tool calls inside a specialist are not shown.
 - The sign-in screen lists the two seeded travelers, which are set in `web/app.js`.

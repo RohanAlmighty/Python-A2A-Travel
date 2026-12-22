@@ -12,5 +12,7 @@ Status of each capability. Items are checked off after they are tested end to en
 - [x] **Host routing**: discover both Agent Cards and route questions with Gemini Decision 2.
 - [x] **Host end-to-end**: multi-turn booking with a confirmation pause through the Host Agent on port `8000`.
 - [x] **Web UI**: chat with the Host Agent in the browser, answer confirmations with yes/no buttons, and watch each request flow between agents through live status updates.
+- [x] **Cancel and modify bookings**: cancel a booking or move it to another flight after a yes/no confirmation, with seats updated in the same transaction and safe retries.
+- [x] **Follow-up questions**: route short follow-ups using the last exchange, and keep conversation history in the support agent.
 - [ ] **Agent-to-agent calls**: let one specialist agent ask another for help over A2A, limited to one hop, starting with the support agent requesting booking details from the bookings agent.
 - [ ] **Polish**: final documentation review, end-to-end run order, and cleanup.

@@ -63,6 +63,22 @@ class Booking(Base):
     )
 
 
+class BookingChange(Base):
+    """Confirmed cancellation or flight change. ``request_id`` makes a retried confirmation safe."""
+
+    __tablename__ = "booking_changes"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    booking_id: Mapped[int] = mapped_column(ForeignKey("bookings.id"))
+    old_flight_id: Mapped[int] = mapped_column(ForeignKey("flights.id"))
+    # Empty for a cancellation.
+    new_flight_id: Mapped[int | None] = mapped_column(
+        ForeignKey("flights.id"), nullable=True
+    )
+    changed_at: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str] = mapped_column(String(64), unique=True)
+
+
 class Itinerary(Base):
     """High-level trip itinerary for a traveler."""
 

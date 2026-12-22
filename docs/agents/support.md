@@ -14,6 +14,7 @@ Resolves travel support issues by searching past resolved cases by meaning using
 ## 🗄️ Storage
 
 - `data/support.db` — `support_cases` table (case records), a `sqlite-vec` `case_vectors` table with one 768-dimension vector per case (same ID), and `support_actions` (recorded credits and refunds).
+- `data/checkpoints-support.db` — conversation history for the A2A server, so follow-up questions keep their context. The CLI answers one question and keeps no history.
 
 ## 🧰 Tools
 
@@ -64,7 +65,7 @@ uv run python -B -m travel_a2a.support.server
 | Reply ready | `TASK_STATE_COMPLETED` |
 | Missing `traveler_email` | `TASK_STATE_FAILED` |
 
-Tasks are held in memory, so they are lost on restart. Recorded credits and refunds are persisted in `data/support.db`.
+Each A2A `contextId` is one conversation. Tasks are held in memory, so they are lost on restart. Conversation history and recorded credits and refunds are kept on disk.
 
 ## 📚 Seed Data
 

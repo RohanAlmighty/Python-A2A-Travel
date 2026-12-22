@@ -15,7 +15,7 @@ def build_agent_card(url: str) -> AgentCard:
     """
     return AgentCard(
         name=AGENT_NAME,
-        description="Searches flights, lists the traveler's bookings, and books flights after confirmation.",
+        description="Searches flights, lists the traveler's bookings, and books, changes, or cancels flights after confirmation.",
         version="0.1.0",
         supported_interfaces=[
             AgentInterface(
@@ -48,6 +48,20 @@ def build_agent_card(url: str) -> AgentCard:
                 description="Book a flight after the traveler confirms with yes or no.",
                 tags=["bookings", "confirmation"],
                 examples=["Book AI-306 for me"],
+            ),
+            AgentSkill(
+                id="cancel_booking",
+                name="Cancel a booking",
+                description="Cancel one of the traveler's own bookings when they no longer want to fly. Does not issue refunds.",
+                tags=["bookings", "cancellation", "confirmation"],
+                examples=["Cancel booking TRV-8421"],
+            ),
+            AgentSkill(
+                id="modify_booking",
+                name="Change a booking",
+                description="Move one of the traveler's bookings to a different flight or date because the traveler wants to. Not for delays or changes made by the airline.",
+                tags=["bookings", "change", "confirmation"],
+                examples=["Move my Tokyo booking to flight JL-030"],
             ),
         ],
     )

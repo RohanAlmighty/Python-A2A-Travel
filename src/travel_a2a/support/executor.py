@@ -8,6 +8,7 @@ from a2a.server.events.event_queue_v2 import EventQueue
 from a2a.server.tasks.task_updater import TaskUpdater
 from a2a.types.a2a_pb2 import Message, TaskState
 from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from travel_a2a.support.graph import build_graph
 
@@ -27,7 +28,18 @@ def _reply(text: str, context: RequestContext) -> Message:
 
 
 class SupportExecutor(AgentExecutor):
-    """Run the Support graph for each A2A message and publish the completed reply."""
+    """Run the Support graph for each A2A message and publish the completed reply.
+
+    The A2A ``context_id`` is used as the LangGraph ``thread_id``, so follow-ups keep their history.
+    """
+
+    def __init__(self, checkpointer: BaseCheckpointSaver) -> None:
+        """Store the checkpointer that persists conversations.
+
+        :param checkpointer: Checkpoint saver shared by all requests.
+        :return: None.
+        """
+        self._checkpointer = checkpointer
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
         """Handle one incoming message: run the Support graph and publish its outcome.
@@ -54,6 +66,7 @@ class SupportExecutor(AgentExecutor):
         text = await asyncio.to_thread(
             self._run_graph,
             traveler_email,
+            context.context_id,
             context.get_user_input(),
         )
         await updater.update_status(
@@ -70,13 +83,18 @@ class SupportExecutor(AgentExecutor):
         updater = TaskUpdater(event_queue, context.task_id, context.context_id)
         await updater.update_status(TaskState.TASK_STATE_CANCELED)
 
-    def _run_graph(self, traveler_email: str, user_text: str) -> str:
+    def _run_graph(self, traveler_email: str, thread_id: str, user_text: str) -> str:
         """Run the Support graph for one message. Blocking, so it runs in a worker thread.
 
         :param traveler_email: Traveler the agent serves for this request.
+        :param thread_id: Conversation thread, taken from the A2A context ID.
         :param user_text: Text of the incoming message.
         :return: Final reply text from the agent.
         """
-        graph = build_graph(traveler_email)
-        result = graph.invoke({"messages": [HumanMessage(content=user_text)]})
+        graph = build_graph(traveler_email, checkpointer=self._checkpointer)
+        config = {"configurable": {"thread_id": thread_id}}
+        if graph.get_state(config).next:
+            # An earlier message failed partway. Finish it first, so no tool call is left unanswered.
+            graph.invoke(None, config)
+        result = graph.invoke({"messages": [HumanMessage(content=user_text)]}, config)
         return result["messages"][-1].text

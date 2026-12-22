@@ -1,6 +1,6 @@
 # 🛫 Travel & Bookings Agent
 
-Handles flight search, existing bookings lookup, and flight reservations backed by SQLite (SQLAlchemy).
+Handles flight search, existing bookings lookup, and booking, changing, and cancelling flights, backed by SQLite (SQLAlchemy).
 
 > ✅ **Status:** Data, CLI agent, confirmation pause, and A2A server built.
 
@@ -9,6 +9,7 @@ Handles flight search, existing bookings lookup, and flight reservations backed 
 - Search available flights by airport code or city name and optional departure date/month.
 - List a traveler's existing bookings with flight details.
 - Book a flight after explicit traveler confirmation, paused with `interrupt()` and resumed with the traveler's answer.
+- Cancel a booking, or move it to another flight, with the same confirmation step.
 - Serve the same capabilities over A2A on port `9001` (REST binding, see [A2A Server](#-a2a-server)).
 
 ## 🧰 Tools
@@ -18,6 +19,17 @@ Handles flight search, existing bookings lookup, and flight reservations backed 
 | `search_flights` | Search flights with available seats between two airports or cities. |
 | `list_my_bookings` | List all bookings for the current traveler. |
 | `book_flight` | Reserve a seat after the traveler confirms. Pauses with `interrupt()` and resumes with `Command(resume=...)`. |
+| `cancel_booking` | Cancel a booking and release its seat after the traveler confirms. |
+| `modify_booking` | Move a booking to another flight after the traveler confirms. Keeps the booking reference. |
+
+## 🔄 Cancelling and Changing Bookings
+
+- Only the traveler's own confirmed bookings can change, and only until the departure date has passed.
+- The confirmation shows the booking and, for a change, both flights and the price difference. If the traveler has another booking to the same city, it is named too, so a wrong pick is easy to spot.
+- The booking and the seats on both flights are updated in one transaction. If the new flight sells out first, nothing changes.
+- Any answer other than yes changes nothing. An answer that is neither yes nor no, such as "the JL-030 one", is handled as a new request, with its own confirmation.
+- A cancelled booking stays in the list with status `CANCELLED`.
+- No money moves. Cancelling does not issue a refund, and price differences are shown but not charged. The [Support Agent](support.md) handles refunds.
 
 ## 💾 Checkpoints
 
@@ -48,11 +60,11 @@ Each A2A `contextId` is the conversation thread. A booking waiting for confirmat
 | Reply ready | `TASK_STATE_COMPLETED` |
 | Missing `traveler_email` | `TASK_STATE_FAILED` |
 
-Tasks are held in memory, so they are lost on restart. Paused bookings are kept in the checkpoint database, so they can still be resumed by their context ID.
+Tasks are held in memory, so they are lost on restart. Paused confirmations are kept in the checkpoint database, so they can still be resumed by their context ID.
 
 ### 🔁 Retry Safety
 
-Each booking stores the tool call ID as `request_id`, which is unique. If the server fails after the booking is saved but before the checkpoint is written, the client can resend the same confirmation with the same `contextId` (and no `taskId`). The agent then returns the existing booking instead of creating a second one, and the seat count changes only once.
+Each booking stores the tool call ID as `request_id`, which is unique. If the server fails after the booking is saved but before the checkpoint is written, the client can resend the same confirmation with the same `contextId` (and no `taskId`). The agent then returns the existing booking instead of creating a second one, and the seat count changes only once. Cancellations and changes work the same way, using the `request_id` in `booking_changes`.
 
 ## 📝 Prompt
 
@@ -66,6 +78,7 @@ Stored in `data/bookings.db` via SQLAlchemy ORM, seeded from synthetic JSON fixt
 - `travelers` — synthetic traveler profiles and loyalty tiers
 - `flights` — scheduled routes, prices, and available seats
 - `bookings` — confirmed reservations linking travelers to flights
+- `booking_changes` — confirmed cancellations and flight changes, added automatically to an existing database
 - `itineraries` & `itinerary_days` — trip plans and daily summaries
 - `preference_notes` — traveler seat and meal preferences
 

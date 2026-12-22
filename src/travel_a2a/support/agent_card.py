@@ -31,7 +31,7 @@ def build_agent_card(url: str) -> AgentCard:
             AgentSkill(
                 id="search_past_cases",
                 name="Search past support cases",
-                description="Find resolved support cases similar in meaning to a traveler's complaint.",
+                description="Help with a travel problem, such as a delay, missed connection, airline schedule change, or lost bag, using similar resolved support cases.",
                 tags=["support", "search", "cases"],
                 examples=["My checked bag did not arrive at the airport"],
             ),

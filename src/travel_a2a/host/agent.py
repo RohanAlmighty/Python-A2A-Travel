@@ -10,7 +10,7 @@ from google import genai
 
 from travel_a2a.host.delegate import send_to_agent
 from travel_a2a.host.discovery import SkillRoute
-from travel_a2a.host.routing import decide_route
+from travel_a2a.host.routing import Exchange, decide_route
 
 COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
 INPUT_REQUIRED_STATE: str = "TASK_STATE_INPUT_REQUIRED"
@@ -61,11 +61,13 @@ class Conversation:
 
     :ivar traveler_email: Traveler who started the conversation. No one else can continue it.
     :ivar pending: Specialist task waiting for a reply, if any.
+    :ivar previous: Last exchange with a specialist, used to route short follow-ups.
     :ivar specialist_context_id: Conversation ID sent to the specialists so they keep their history.
     """
 
     traveler_email: str
     pending: PendingTask | None = None
+    previous: Exchange | None = None
     specialist_context_id: str = field(default_factory=lambda: str(uuid.uuid4()))
 
 
@@ -96,7 +98,7 @@ class HostAgent:
         self._conversations: dict[str, Conversation] = {}
 
     def forget(self, context_id: str) -> None:
-        """Drop the paused task in one conversation, for example after a cancel.
+        """Drop the paused task and last exchange in one conversation, for example after a cancel.
 
         The specialists get a new conversation ID, so a later message cannot confirm the old task.
 
@@ -106,6 +108,7 @@ class HostAgent:
         conversation = self._conversations.get(context_id)
         if conversation is not None:
             conversation.pending = None
+            conversation.previous = None
             conversation.specialist_context_id = str(uuid.uuid4())
 
     async def answer(
@@ -139,7 +142,11 @@ class HostAgent:
         else:
             await on_step({"step": "routing"})
             decision = await asyncio.to_thread(
-                decide_route, self._decision_client, message, self._routes
+                decide_route,
+                self._decision_client,
+                message,
+                self._routes,
+                conversation.previous,
             )
             skill_id = decision.target()
             if skill_id is None:
@@ -174,6 +181,8 @@ class HostAgent:
             if reply.state == INPUT_REQUIRED_STATE
             else None
         )
+        if reply.state in {COMPLETED_STATE, INPUT_REQUIRED_STATE}:
+            conversation.previous = Exchange(message, route.skill_id, reply.text)
         return HostAnswer(
             text=reply.text,
             skill_id=route.skill_id,

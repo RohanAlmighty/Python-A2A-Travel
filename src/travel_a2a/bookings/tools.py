@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from langchain_core.tools import BaseTool, InjectedToolCallId, tool
@@ -11,7 +11,54 @@ from sqlalchemy import Engine, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from travel_a2a.bookings.db import Airport, Booking, Flight, Traveler
+from travel_a2a.bookings.db import (
+    Airport,
+    Booking,
+    BookingChange,
+    Flight,
+    Traveler,
+)
+
+CONFIRMED: str = "CONFIRMED"
+CANCELLED: str = "CANCELLED"
+
+
+def _utc_now() -> str:
+    """Return the current UTC time in the format stored in the database.
+
+    :return: Timestamp such as ``2026-12-10T09:15:00Z``.
+    """
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _is_yes(answer: object) -> bool:
+    """Tell whether the traveler's answer to a confirmation is a yes.
+
+    :param answer: Value the graph was resumed with.
+    :return: True for ``yes`` or ``y`` in any case. Anything else counts as no.
+    """
+    return str(answer).strip().lower() in {"yes", "y"}
+
+
+def _not_confirmed(answer: object, message: str) -> str:
+    """Build the tool result for a confirmation that was not answered with a yes.
+
+    A reply other than yes or no, such as "the JL-030 one", is passed to the model as a new request.
+
+    :param answer: Value the graph was resumed with.
+    :param message: What a plain "no" means for this action.
+    :return: JSON result with status ``declined`` or ``not_confirmed``.
+    """
+    reply = str(answer).strip()
+    if reply.lower() in {"no", "n"}:
+        return json.dumps({"status": "declined", "message": message})
+    return json.dumps(
+        {
+            "status": "not_confirmed",
+            "message": "Nothing was changed. The traveler replied with something other than yes or no. Handle traveler_reply as their next request.",
+            "traveler_reply": reply,
+        }
+    )
 
 
 def resolve_airport_codes(session: Session, value: str) -> list[str]:
@@ -139,7 +186,7 @@ def check_bookable(
             select(Booking.id).where(
                 Booking.traveler_id == traveler.id,
                 Booking.flight_id == flight.id,
-                Booking.status == "CONFIRMED",
+                Booking.status == CONFIRMED,
             )
         )
         if existing is not None:
@@ -225,8 +272,8 @@ def reserve_seat(
         traveler_id=traveler.id,
         flight_id=flight.id,
         booking_ref=f"TRV-{uuid.uuid4().hex[:6].upper()}",
-        status="CONFIRMED",
-        booked_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        status=CONFIRMED,
+        booked_at=_utc_now(),
         request_id=request_id,
     )
     session.add(booking)
@@ -242,14 +289,190 @@ def reserve_seat(
     return _booking_result(booking, flight)
 
 
+def check_changeable(
+    session: Session, traveler_email: str, booking_ref: str
+) -> tuple[Booking | None, Flight | None, str | None]:
+    """Check, without changing any data, whether a traveler can cancel or change a booking.
+
+    :param session: Open SQLAlchemy session.
+    :param traveler_email: Traveler who must own the booking.
+    :param booking_ref: Booking reference, for example ``TRV-8421``.
+    :return: Tuple of the booking, its flight, and an error message (or ``None`` if it can change).
+    """
+    row = session.execute(
+        select(Booking, Flight)
+        .join(Flight, Booking.flight_id == Flight.id)
+        .join(Traveler, Booking.traveler_id == Traveler.id)
+        .where(
+            Traveler.email == traveler_email,
+            Booking.booking_ref == booking_ref.strip().upper(),
+        )
+    ).first()
+    if row is None:
+        return None, None, f"The traveler has no booking {booking_ref}."
+    booking, flight = row
+    if booking.status != CONFIRMED:
+        return booking, flight, f"Booking {booking.booking_ref} is already cancelled."
+    if flight.departure_date < date.today().isoformat():
+        return booking, flight, f"{flight.flight_number} has already departed."
+    return booking, flight, None
+
+
+def _other_bookings_note(session: Session, booking: Booking, flight: Flight) -> str:
+    """Name the traveler's other bookings to the same city, in case the agent picked the wrong one.
+
+    :param session: Open SQLAlchemy session.
+    :param booking: Booking about to be cancelled or changed.
+    :param flight: Flight of that booking.
+    :return: Sentence for a confirmation question with a leading space, or an empty string.
+    """
+    city = select(Airport.city).where(Airport.code == flight.destination)
+    rows = session.execute(
+        select(Booking.booking_ref, Flight.flight_number, Flight.departure_date)
+        .join(Flight, Booking.flight_id == Flight.id)
+        .join(Airport, Flight.destination == Airport.code)
+        .where(
+            Booking.traveler_id == booking.traveler_id,
+            Booking.id != booking.id,
+            Booking.status == CONFIRMED,
+            Airport.city == city.scalar_subquery(),
+        )
+        .order_by(Flight.departure_date)
+    ).all()
+    if not rows:
+        return ""
+    others = ", ".join(f"{ref} ({number} on {day})" for ref, number, day in rows)
+    return f" You also have {others} to the same city."
+
+
+def find_change_by_request(
+    session: Session, request_id: str
+) -> dict[str, object] | None:
+    """Find a cancellation or flight change saved for a given confirmation request.
+
+    :param session: Open SQLAlchemy session.
+    :param request_id: Identifier of the confirmation request (the tool call ID).
+    :return: Booking reference and flights before and after, or ``None`` if nothing was saved.
+    """
+    change = session.scalar(
+        select(BookingChange).where(BookingChange.request_id == request_id)
+    )
+    if change is None:
+        return None
+    result: dict[str, object] = {
+        "booking_ref": session.get_one(Booking, change.booking_id).booking_ref,
+        "changed_at": change.changed_at,
+    }
+    old_flight = session.get_one(Flight, change.old_flight_id)
+    if change.new_flight_id is None:
+        return {**result, "flight": flight_to_dict(old_flight)}
+    new_flight = session.get_one(Flight, change.new_flight_id)
+    return {
+        **result,
+        "old_flight": flight_to_dict(old_flight),
+        "new_flight": flight_to_dict(new_flight),
+        "price_difference_usd": new_flight.price_usd - old_flight.price_usd,
+    }
+
+
+def save_change(
+    session: Session,
+    booking: Booking,
+    request_id: str,
+    new_flight: Flight | None = None,
+) -> dict[str, object] | None:
+    """Cancel a booking, or move it to another flight, and update the seats in one transaction.
+
+    :param session: Open SQLAlchemy session that loaded ``booking`` and ``new_flight``.
+    :param booking: Booking that passed ``check_changeable``.
+    :param request_id: Identifier of the confirmation request (the tool call ID).
+    :param new_flight: Flight to move to, or ``None`` to cancel the booking.
+    :return: The saved change, or ``None`` if the booking changed or the new flight sold out meanwhile.
+    """
+    booking_id, old_flight_id = booking.id, booking.flight_id
+    new_flight_id = new_flight.id if new_flight is not None else None
+
+    # Conditional updates: each succeeds only if the data is still as it was checked.
+    booking_update = (
+        update(Booking)
+        .where(
+            Booking.id == booking_id,
+            Booking.flight_id == old_flight_id,
+            Booking.status == CONFIRMED,
+        )
+        .execution_options(synchronize_session=False)
+    )
+    if new_flight_id is None:
+        booking_update = booking_update.values(status=CANCELLED)
+    else:
+        booking_update = booking_update.values(flight_id=new_flight_id)
+    if session.execute(booking_update).rowcount != 1:
+        session.rollback()
+        # A concurrent call may have saved this same request first. Return its result.
+        return find_change_by_request(session, request_id)
+
+    if new_flight_id is not None:
+        taken = session.execute(
+            update(Flight)
+            .where(Flight.id == new_flight_id, Flight.seats_available > 0)
+            .values(seats_available=Flight.seats_available - 1)
+            .execution_options(synchronize_session=False)
+        )
+        if taken.rowcount != 1:
+            session.rollback()
+            return None
+
+    session.execute(
+        update(Flight)
+        .where(Flight.id == old_flight_id)
+        .values(seats_available=Flight.seats_available + 1)
+        .execution_options(synchronize_session=False)
+    )
+    session.add(
+        BookingChange(
+            booking_id=booking_id,
+            old_flight_id=old_flight_id,
+            new_flight_id=new_flight_id,
+            changed_at=_utc_now(),
+            request_id=request_id,
+        )
+    )
+    session.commit()
+    return find_change_by_request(session, request_id)
+
+
+def _describe(flight: Flight) -> str:
+    """Describe a flight in one line for a confirmation question.
+
+    :param flight: Flight to describe.
+    :return: Airline, number, route, and departure.
+    """
+    return (
+        f"{flight.airline} {flight.flight_number} from {flight.origin} to {flight.destination} "
+        f"on {flight.departure_date} at {flight.departure_time}"
+    )
+
+
+def _describe_price_change(difference: int) -> str:
+    """Describe the price difference between two flights.
+
+    :param difference: New price minus old price, in US dollars.
+    :return: Short sentence for a confirmation question.
+    """
+    if difference == 0:
+        return "The price is the same."
+    return f"The new flight costs ${abs(difference)} {'more' if difference > 0 else 'less'}."
+
+
 def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
     """Build the agent's tools bound to one database engine and one traveler.
 
-    The traveler is fixed here rather than chosen by the model, so the model cannot read or book for another traveler.
+    The traveler is fixed here rather than chosen by the model, so the model cannot read, book, or change bookings for another traveler.
 
     :param engine: SQLAlchemy engine for ``bookings.db``.
     :param traveler_email: Email address of the traveler the agent is serving.
-    :return: List containing the ``search_flights``, ``list_my_bookings``, and ``book_flight`` tools.
+    :return: The ``search_flights``, ``list_my_bookings``, ``book_flight``, ``cancel_booking``, and
+        ``modify_booking`` tools.
     """
 
     @tool("search_flights")
@@ -292,7 +515,7 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
 
         :param flight_number: Flight number to book, for example "SQ-403".
         :param tool_call_id: Identifier of this call, set by the framework. Makes a retried confirmation safe.
-        :return: JSON result with status "booked", "cancelled", or "error".
+        :return: JSON result with status "booked", "declined", "not_confirmed", or "error".
         """
         with Session(engine) as session:
             # A confirmation that already saved a booking (for example, before a failed checkpoint save) is returned as-is.
@@ -316,10 +539,8 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
                 "flight": details,
             }
         )
-        if str(answer).strip().lower() not in {"yes", "y"}:
-            return json.dumps(
-                {"status": "cancelled", "message": "The traveler declined the booking."}
-            )
+        if not _is_yes(answer):
+            return _not_confirmed(answer, "The traveler declined the booking.")
 
         with Session(engine) as session:
             booking = reserve_seat(session, traveler_email, flight_number, tool_call_id)
@@ -332,4 +553,108 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
             )
         return json.dumps({"status": "booked", **booking})
 
-    return [search_flights_tool, list_my_bookings_tool, book_flight_tool]
+    @tool("cancel_booking")
+    def cancel_booking_tool(
+        booking_ref: str, tool_call_id: Annotated[str, InjectedToolCallId]
+    ) -> str:
+        """Cancel one of the current traveler's bookings. The traveler must confirm before it is cancelled.
+
+        Use a booking_ref returned by list_my_bookings. This does not issue a refund.
+
+        :param booking_ref: Booking to cancel, for example "TRV-8421".
+        :param tool_call_id: Identifier of this call, set by the framework. Makes a retried confirmation safe.
+        :return: JSON result with status "cancelled", "declined", "not_confirmed", or "error".
+        """
+        with Session(engine) as session:
+            saved = find_change_by_request(session, tool_call_id)
+            if saved is not None:
+                return json.dumps({"status": "cancelled", **saved})
+            booking, flight, problem = check_changeable(
+                session, traveler_email, booking_ref
+            )
+            if problem is not None:
+                return json.dumps({"status": "error", "message": problem})
+
+            others = _other_bookings_note(session, booking, flight)
+            answer = interrupt(
+                {
+                    "action": "confirm_cancellation",
+                    "message": (
+                        f"Cancel booking {booking.booking_ref}, {_describe(flight)}? "
+                        f"This does not issue a refund.{others} Reply yes or no."
+                    ),
+                }
+            )
+            if not _is_yes(answer):
+                return _not_confirmed(answer, "The traveler kept the booking.")
+            change = save_change(session, booking, tool_call_id)
+        if change is None:
+            return json.dumps(
+                {
+                    "status": "error",
+                    "message": "The booking changed before it could be cancelled.",
+                }
+            )
+        return json.dumps({"status": "cancelled", **change})
+
+    @tool("modify_booking")
+    def modify_booking_tool(
+        booking_ref: str,
+        new_flight_number: str,
+        tool_call_id: Annotated[str, InjectedToolCallId],
+    ) -> str:
+        """Move one of the current traveler's bookings to another flight. The traveler must confirm first.
+
+        Use a booking_ref returned by list_my_bookings and a flight number returned by search_flights.
+
+        :param booking_ref: Booking to change, for example "TRV-8421".
+        :param new_flight_number: Flight to move the booking to, for example "AI-306".
+        :param tool_call_id: Identifier of this call, set by the framework. Makes a retried confirmation safe.
+        :return: JSON result with status "modified", "declined", "not_confirmed", or "error".
+        """
+        with Session(engine) as session:
+            saved = find_change_by_request(session, tool_call_id)
+            if saved is not None:
+                return json.dumps({"status": "modified", **saved})
+            booking, flight, problem = check_changeable(
+                session, traveler_email, booking_ref
+            )
+            if problem is None:
+                new_flight, problem = check_bookable(
+                    session, traveler_email, new_flight_number
+                )
+            if problem is not None:
+                return json.dumps({"status": "error", "message": problem})
+
+            price_change = _describe_price_change(
+                new_flight.price_usd - flight.price_usd
+            )
+            others = _other_bookings_note(session, booking, flight)
+            answer = interrupt(
+                {
+                    "action": "confirm_change",
+                    "message": (
+                        f"Change booking {booking.booking_ref} from {_describe(flight)}, "
+                        f"to {_describe(new_flight)}? {price_change}{others} Reply yes or no."
+                    ),
+                }
+            )
+            if not _is_yes(answer):
+                return _not_confirmed(answer, "The traveler kept the original flight.")
+            change = save_change(session, booking, tool_call_id, new_flight)
+        if change is None:
+            return json.dumps(
+                {
+                    "status": "error",
+                    "message": "The booking changed or the new flight sold out before it was saved.",
+                }
+            )
+        return json.dumps({"status": "modified", **change})
+
+    return [
+        search_flights_tool,
+        list_my_bookings_tool,
+        book_flight_tool,
+        cancel_booking_tool,
+        modify_booking_tool,
+    ]

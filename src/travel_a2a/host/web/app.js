@@ -272,7 +272,7 @@ function showProgress({ step, agent, skill }) {
     setNode("host", "current working", "Choosing an agent");
     addStep("Choosing an agent", "current", models.routing);
   } else if (step === "sent") {
-    showThinking(`${agent} is working…`);
+    showThinking(`${shortLabel(agent)} is working…`);
     setNode("user");
     setNode("host", "", "Waiting for reply");
     setNode(agent, "current working", "Working");
@@ -312,7 +312,7 @@ function showResult(state, text, agent, conversation, wasWaiting) {
     setNode("user", "current", "Your turn");
     addStep("Reply delivered");
   }
-  const message = addMessage(failed ? "agent error" : "agent", text, agent ?? "Host Agent");
+  const message = addMessage(failed ? "agent error" : "agent", text, agent ? shortLabel(agent) : "Host");
   // After a failed confirmation the Host still waits for the answer, so offer the buttons again.
   conversation.waiting = waiting || (failed && wasWaiting);
   if (conversation.waiting) addConfirm(message);

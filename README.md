@@ -12,7 +12,7 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 
 | Agent | Stack | Capabilities |
 | --- | --- | --- |
-| 🛫 [**Travel & Bookings Agent**](docs/agents/bookings.md) | LangGraph, SQLite (SQLAlchemy) | Search flights, list bookings, book flights (with confirmation) |
+| 🛫 [**Travel & Bookings Agent**](docs/agents/bookings.md) | LangGraph, SQLite (SQLAlchemy) | Search flights, list bookings, book, change, and cancel flights (with confirmation) |
 | 🛟 [**Support Agent**](docs/agents/support.md) | LangGraph, `sqlite-vec`, Gemini Embedding 2 | Find similar past cases, propose resolutions, record validated credits and refunds |
 | 🧭 [**Host Agent**](docs/agents/host.md) | A2A client and server, Gemini Decision 2 | Discover agents, route questions, keep conversation state, serve the web UI |
 
@@ -40,7 +40,7 @@ This starts all three servers and seeds the databases on the first run. Open [ht
 | 🤖 [Models](docs/models.md) | Gemini model roles, specs, and official documentation links |
 | 🗂️ [Project Structure](docs/project-structure.md) | Repository directory layout and module responsibilities |
 | 🗺️ [Roadmap](docs/roadmap.md) | Status of each capability and what is next |
-| 🛫 [Travel & Bookings Agent](docs/agents/bookings.md) | Flight search, bookings lookup, and reservation data model |
+| 🛫 [Travel & Bookings Agent](docs/agents/bookings.md) | Flight search, booking, changes, cancellations, and data model |
 | 🛟 [Support Agent](docs/agents/support.md) | Semantic case search (`sqlite-vec`) and validated credits and refunds |
 | 🧭 [Host Agent](docs/agents/host.md) | Agent Card discovery, Decision 2 routing, multi-turn orchestration, and web UI |
 
