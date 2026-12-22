@@ -17,7 +17,7 @@ Handles flight search, existing bookings lookup, and booking, changing, and canc
 | Tool | Description |
 | --- | --- |
 | `search_flights` | Search flights with available seats between two airports or cities. |
-| `list_my_bookings` | List all bookings for the current traveler. |
+| `list_my_bookings` | List the current traveler's active bookings. Cancelled ones are included only when the traveler asks for them. |
 | `book_flight` | Reserve a seat after the traveler confirms. Pauses with `interrupt()` and resumes with `Command(resume=...)`. |
 | `cancel_booking` | Cancel a booking and release its seat after the traveler confirms. |
 | `modify_booking` | Move a booking to another flight after the traveler confirms. Keeps the booking reference. |
@@ -28,7 +28,7 @@ Handles flight search, existing bookings lookup, and booking, changing, and canc
 - The confirmation shows the booking and, for a change, both flights and the price difference. If the traveler has another booking to the same city, it is named too, so a wrong pick is easy to spot.
 - The booking and the seats on both flights are updated in one transaction. If the new flight sells out first, nothing changes.
 - Any answer other than yes changes nothing. An answer that is neither yes nor no, such as "the JL-030 one", is handled as a new request, with its own confirmation.
-- A cancelled booking stays in the list with status `CANCELLED`.
+- A cancelled booking is kept in the database with status `CANCELLED`, but is hidden from the bookings list unless the traveler asks for it.
 - No money moves. Cancelling does not issue a refund, and price differences are shown but not charged. The [Support Agent](support.md) handles refunds.
 
 ## 💾 Checkpoints

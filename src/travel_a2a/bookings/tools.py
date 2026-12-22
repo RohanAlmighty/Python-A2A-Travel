@@ -112,12 +112,15 @@ def search_flights(
     return [flight_to_dict(f) for f in session.scalars(stmt).all()]
 
 
-def list_bookings(session: Session, traveler_email: str) -> list[dict[str, object]]:
-    """List every booking belonging to a traveler, with flight details.
+def list_bookings(
+    session: Session, traveler_email: str, include_cancelled: bool = False
+) -> list[dict[str, object]]:
+    """List a traveler's bookings, with flight details.
 
     :param session: Open SQLAlchemy session.
     :param traveler_email: Email address identifying the traveler.
-    :return: Bookings ordered by departure date. Empty list if the traveler is unknown.
+    :param include_cancelled: When ``True``, also return cancelled bookings.
+    :return: Bookings ordered by departure date. Empty list if there are none.
     """
     stmt = (
         select(Booking, Flight)
@@ -126,6 +129,8 @@ def list_bookings(session: Session, traveler_email: str) -> list[dict[str, objec
         .where(Traveler.email == traveler_email)
         .order_by(Flight.departure_date, Flight.departure_time)
     )
+    if not include_cancelled:
+        stmt = stmt.where(Booking.status != CANCELLED)
     return [
         {
             "booking_ref": booking.booking_ref,
@@ -496,13 +501,14 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
         return json.dumps(rows)
 
     @tool("list_my_bookings")
-    def list_my_bookings_tool() -> str:
-        """List the current traveler's bookings with flight details.
+    def list_my_bookings_tool(include_cancelled: bool = False) -> str:
+        """List the current traveler's active bookings with flight details.
 
+        :param include_cancelled: Set to true only when the traveler asks about cancelled or past bookings.
         :return: JSON list of the traveler's bookings (empty list if none).
         """
         with Session(engine) as session:
-            rows = list_bookings(session, traveler_email)
+            rows = list_bookings(session, traveler_email, include_cancelled)
         return json.dumps(rows)
 
     @tool("book_flight")
