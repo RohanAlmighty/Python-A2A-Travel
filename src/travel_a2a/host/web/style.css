@@ -60,7 +60,7 @@ button { cursor: pointer; }
 
 header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; }
 h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
-.logo { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--violet), var(--cyan), var(--violet)); }
+.logo { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--violet), var(--cyan), var(--violet)); animation: spin 9s linear infinite; }
 .controls { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .controls button, .chip {
   padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -81,7 +81,7 @@ h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight
 /* Sign-in */
 #login { flex: 1; display: grid; place-items: center; padding: 24px; }
 .login-card { width: min(380px, 100%); padding: 36px 32px; text-align: center; animation: rise .5s ease-out; }
-.logo.large { display: block; width: 52px; height: 52px; margin: 0 auto 18px; animation: spin 9s linear infinite; }
+.logo.large { display: block; width: 52px; height: 52px; margin: 0 auto 18px; }
 .login-card h2 { font-size: 24px; font-weight: 600; }
 .login-card p { margin: 4px 0 22px; color: var(--muted); }
 #users { display: grid; gap: 10px; }
@@ -108,7 +108,8 @@ main.idle .progress { opacity: 0; }
 .chat { grid-area: chat; min-width: 0; display: flex; flex-direction: column; }
 #messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px; }
 .welcome { margin: auto; text-align: center; animation: rise .5s ease-out; }
-.welcome h2 { font-size: 27px; font-weight: 600; }
+/* Scales down on phones so every greeting fits on one line and the content below does not jump. */
+.welcome h2 { font-size: min(27px, 6vw); font-weight: 600; }
 /* The gradient is on the animated text itself; on the heading it would not paint while the text moves. */
 .welcome h2 span { display: inline-block; background: linear-gradient(90deg, var(--text), var(--violet), var(--cyan)); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .welcome p { color: var(--muted); margin: 6px 0 20px; }
