@@ -36,6 +36,9 @@ Support never reads the bookings data directly, even when both agents share one 
 - An amount is accepted only if it equals a price on the traveler's bookings, or a dollar amount written in the matched case's resolution. Any other amount is rejected.
 - A recorded action is saved to `support_actions` with a `request_id` set to the tool call ID. A retried call returns the saved action instead of recording a second one.
 - A second credit or refund for the same case and traveler is refused.
+- A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of the traveler's booking minus the fee, and that booking must already be CANCELLED in the Travel & Bookings Agent. A confirmed booking is refused, so the traveler cancels it first.
+- Credits expire one year after they are issued (`expires_at`). Refunds do not expire.
+- The `cancellation_fee_usd` and `expires_at` columns are part of the schema. A database created before they were added must be reset (`--reset`).
 
 ## 🧭 Agent CLI
 

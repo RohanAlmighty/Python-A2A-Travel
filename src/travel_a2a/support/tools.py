@@ -5,7 +5,7 @@ import json
 import re
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 import httpx
@@ -25,6 +25,8 @@ BOOKINGS_LOOKUP_PROMPT: str = (
 )
 COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
 DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(r"\$(\d+)")
+CANCELLED_STATUS: str = "CANCELLED"
+CREDIT_VALIDITY_DAYS: int = 365
 
 # Called with (step, target_agent_name, skill_id) around an A2A hop to another specialist.
 HopCallback = Callable[[str, str, str], None]
@@ -39,6 +41,18 @@ def case_resolution(session: Session, case_ref: str) -> str | None:
     """
     return session.scalar(
         select(SupportCase.resolution).where(SupportCase.case_ref == case_ref)
+    )
+
+
+def case_cancellation_fee(session: Session, case_ref: str) -> int | None:
+    """Return the cancellation fee stored for a non-refundable fare case.
+
+    :param session: Open SQLAlchemy session.
+    :param case_ref: Case reference such as ``SUP-1005``.
+    :return: Fee in whole US dollars, or None when the case has no fee.
+    """
+    return session.scalar(
+        select(SupportCase.cancellation_fee_usd).where(SupportCase.case_ref == case_ref)
     )
 
 
@@ -145,6 +159,7 @@ def _action_to_dict(action: SupportAction) -> dict[str, object]:
         "action_type": action.action_type,
         "amount_usd": action.amount_usd,
         "created_at": action.created_at,
+        "expires_at": action.expires_at,
     }
 
 
@@ -171,6 +186,7 @@ def record_action(
     amount_usd: int,
     reason: str,
     request_id: str,
+    expires_at: str | None = None,
 ) -> dict[str, object]:
     """Save a validated credit or refund. Saving the same ``request_id`` twice returns the first row.
 
@@ -181,6 +197,7 @@ def record_action(
     :param amount_usd: Amount in US dollars.
     :param reason: Short reason shown to the traveler and stored with the action.
     :param request_id: Tool call ID, unique per action.
+    :param expires_at: Expiry time for a credit, or None for a refund.
     :return: The saved action as a dictionary.
     :raises IntegrityError: If the insert fails for a reason other than a repeated ``request_id``.
     """
@@ -200,6 +217,7 @@ def record_action(
                 status="confirmed",
                 created_at=datetime.now(UTC).isoformat(timespec="seconds"),
                 request_id=request_id,
+                expires_at=expires_at,
             )
             session.add(action)
             session.commit()
@@ -265,6 +283,7 @@ def make_tools(
                     "resolution": match.resolution,
                     "resolution_type": match.resolution_type,
                     "distance": round(match.distance, 4),
+                    "cancellation_fee_usd": match.cancellation_fee_usd,
                 }
                 for match in matches
             ]
@@ -307,6 +326,11 @@ def make_tools(
             if saved is not None:
                 return json.dumps({"status": "recorded", "action": saved})
             resolution = case_resolution(session, case_ref)
+            fee = (
+                case_cancellation_fee(session, case_ref)
+                if resolution is not None
+                else None
+            )
             earlier = (
                 find_action_for_case(session, traveler_email, case_ref)
                 if resolution is not None
@@ -328,7 +352,27 @@ def make_tools(
                 }
             )
 
-        if amount_usd not in case_amounts(resolution):
+        if fee is not None:
+            # A non-refundable fare: the credit is the price of a booking the traveler has cancelled, minus the fee.
+            bookings, error = _get_bookings()
+            if error is not None:
+                return json.dumps({"status": "error", "message": error})
+            if not any(
+                row["status"] == CANCELLED_STATUS
+                and row["price_usd"] - fee == amount_usd
+                for row in bookings
+            ):
+                return json.dumps(
+                    {
+                        "status": "error",
+                        "message": (
+                            f"This case is a non-refundable fare. The amount must be a cancelled booking's price "
+                            f"minus the ${fee} cancellation fee, and the booking must be cancelled in the bookings "
+                            "agent first. If the traveler has not cancelled it, ask them to cancel it, then try again."
+                        ),
+                    }
+                )
+        elif amount_usd not in case_amounts(resolution):
             bookings, error = _get_bookings()
             if error is not None:
                 return json.dumps({"status": "error", "message": error})
@@ -343,6 +387,13 @@ def make_tools(
                     }
                 )
 
+        expires_at = (
+            (datetime.now(UTC) + timedelta(days=CREDIT_VALIDITY_DAYS)).isoformat(
+                timespec="seconds"
+            )
+            if action_type == "credit"
+            else None
+        )
         action = record_action(
             support_engine,
             traveler_email,
@@ -351,6 +402,7 @@ def make_tools(
             amount_usd,
             reason,
             tool_call_id,
+            expires_at=expires_at,
         )
         return json.dumps({"status": "recorded", "action": action})
 

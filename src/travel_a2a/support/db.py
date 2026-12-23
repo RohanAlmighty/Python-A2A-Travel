@@ -7,7 +7,16 @@ from pathlib import Path
 from typing import Any
 
 import sqlite_vec
-from sqlalchemy import Engine, String, Text, create_engine, event, func, select, text
+from sqlalchemy import (
+    Engine,
+    String,
+    Text,
+    create_engine,
+    event,
+    func,
+    select,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from travel_a2a.config import db_path
@@ -40,6 +49,8 @@ class SupportCase(Base):
     problem: Mapped[str] = mapped_column(String(500))
     resolution: Mapped[str] = mapped_column(String(500))
     resolution_type: Mapped[str] = mapped_column(String(30))
+    # Set for a non-refundable fare: a credit is the booking price minus this fee, and needs a cancelled booking.
+    cancellation_fee_usd: Mapped[int | None] = mapped_column(nullable=True)
 
 
 class SupportAction(Base):
@@ -59,6 +70,8 @@ class SupportAction(Base):
     request_id: Mapped[str | None] = mapped_column(
         String(64), unique=True, nullable=True
     )
+    # Set for credits: one year after they are issued. Refunds do not expire.
+    expires_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 @dataclass(frozen=True)
@@ -70,6 +83,7 @@ class CaseMatch:
     resolution: str
     resolution_type: str
     distance: float
+    cancellation_fee_usd: int | None = None
 
 
 def support_db_path() -> Path:
@@ -265,6 +279,7 @@ def search_cases(
             resolution=cases[case_id].resolution,
             resolution_type=cases[case_id].resolution_type,
             distance=distance,
+            cancellation_fee_usd=cases[case_id].cancellation_fee_usd,
         )
         for case_id, distance in distances.items()
         if case_id in cases

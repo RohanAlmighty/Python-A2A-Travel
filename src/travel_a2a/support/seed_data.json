@@ -38,7 +38,8 @@
       "title": "Cancellation of a non-refundable fare",
       "problem": "I cancelled my booking three days before departure and expected a refund, but the fare was non-refundable.",
       "resolution": "Non-refundable fare, so no cash refund. Issued a travel credit minus the cancellation fee, valid for one year.",
-      "resolution_type": "credit"
+      "resolution_type": "credit",
+      "cancellation_fee_usd": 50
     },
     {
       "case_ref": "SUP-1006",
