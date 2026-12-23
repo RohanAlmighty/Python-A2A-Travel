@@ -62,10 +62,10 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
     return Starlette(routes=routes)
 
 
-def main() -> None:
-    """Discover the specialists and start the Host A2A server (``HOST``/``PORT``, default port 8000).
+def create_server() -> uvicorn.Server:
+    """Discover the specialists and prepare the Host A2A server (``HOST``/``PORT``, default port 8000).
 
-    :return: None.
+    :return: Server that is ready to run.
     :raises SystemExit: If a specialist Agent Card cannot be fetched.
     """
     bind_host, bind_port = host_bind()
@@ -79,7 +79,16 @@ def main() -> None:
     # Each skill has its own route, so the same card appears once per skill.
     cards = {route.card.name: route.card for route in routes.values()}
     app = build_app(host_public_url(bind_port), host, list(cards.values()))
-    uvicorn.run(app, host=bind_host, port=bind_port)
+    return uvicorn.Server(uvicorn.Config(app, host=bind_host, port=bind_port))
+
+
+def main() -> None:
+    """Start the Host A2A server.
+
+    :return: None.
+    :raises SystemExit: If a specialist Agent Card cannot be fetched.
+    """
+    create_server().run()
 
 
 if __name__ == "__main__":

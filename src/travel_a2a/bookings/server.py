@@ -50,15 +50,23 @@ def build_app(url: str) -> Starlette:
     return Starlette(routes=routes, lifespan=lifespan)
 
 
+def create_server() -> uvicorn.Server:
+    """Seed the bookings database if needed and prepare the A2A server.
+
+    :return: Server that is ready to run.
+    """
+    init_and_seed()
+    url = f"http://{BOOKINGS_HOST}:{BOOKINGS_PORT}"
+    app = build_app(url)
+    return uvicorn.Server(uvicorn.Config(app, host=BOOKINGS_HOST, port=BOOKINGS_PORT))
+
+
 def main() -> None:
     """Seed the bookings database if needed and start the A2A server on port 9001.
 
     :return: None.
     """
-    init_and_seed()
-    url = f"http://{BOOKINGS_HOST}:{BOOKINGS_PORT}"
-    app = build_app(url)
-    uvicorn.run(app, host=BOOKINGS_HOST, port=BOOKINGS_PORT)
+    create_server().run()
 
 
 if __name__ == "__main__":
