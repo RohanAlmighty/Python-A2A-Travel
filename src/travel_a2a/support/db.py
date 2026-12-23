@@ -1,4 +1,4 @@
-"""SQLAlchemy models, sqlite-vec index, and seed and search helpers for the Support Agent."""
+"""SQLAlchemy models, vector index (sqlite-vec or pgvector), and seed and search helpers for the Support Agent."""
 
 import argparse
 import json
@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import sqlite_vec
-from sqlalchemy import Engine, String, create_engine, event, func, select, text
+from sqlalchemy import Engine, String, Text, create_engine, event, func, select, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from travel_a2a.config import db_path
+from travel_a2a.database import EXTENSIONS_SCHEMA, postgres_engine, using_postgres
 from travel_a2a.support.embeddings import (
     EMBEDDING_DIMENSIONS,
     embed_documents,
@@ -18,6 +19,7 @@ from travel_a2a.support.embeddings import (
 )
 
 SUPPORT_DB_FILENAME: str = "support.db"
+SUPPORT_SCHEMA: str = "support"
 SEED_DATA_PATH: Path = Path(__file__).with_name("seed_data.json")
 CASE_VECTORS_TABLE: str = "case_vectors"
 
@@ -50,7 +52,8 @@ class SupportAction(Base):
     traveler_email: Mapped[str] = mapped_column(String(200))
     action_type: Mapped[str] = mapped_column(String(20))
     amount_usd: Mapped[int]
-    reason: Mapped[str] = mapped_column(String(300))
+    # Written by the model, so its length is not limited. Postgres rejects text over a set length.
+    reason: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[str] = mapped_column(String(32))
     request_id: Mapped[str | None] = mapped_column(
@@ -87,17 +90,17 @@ def load_seed_data(path: Path = SEED_DATA_PATH) -> list[dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8"))["cases"]
 
 
-def get_engine(path: Path | None = None) -> Engine:
-    """Create a SQLAlchemy engine for the support database with ``sqlite-vec`` loaded.
+def get_engine() -> Engine:
+    """Return a SQLAlchemy engine for the support tables in the configured database.
 
-    The connection uses rollback-journal mode, the same as the bookings database, so the file
-    works on synced folders.
+    SQLite connections load ``sqlite-vec`` and use rollback-journal mode, the same as the bookings
+    database, so the file works on synced folders.
 
-    :param path: Optional database path. Defaults to ``support_db_path()``.
-    :return: Configured SQLAlchemy ``Engine``.
+    :return: Shared Postgres engine, or a SQLite engine.
     """
-    target = path or support_db_path()
-    engine = create_engine(f"sqlite:///{target}")
+    if using_postgres():
+        return postgres_engine(SUPPORT_SCHEMA)
+    engine = create_engine(f"sqlite:///{support_db_path()}")
 
     @event.listens_for(engine, "connect")
     def _load_vector_extension(
@@ -115,12 +118,28 @@ def get_engine(path: Path | None = None) -> Engine:
 
 
 def _create_schema(engine: Engine) -> None:
-    """Create the case table and the ``sqlite-vec`` table that stores one vector per case.
+    """Create the support tables and the table that stores one vector per case.
 
     :param engine: Engine connected to the support database.
     :return: None.
     """
     Base.metadata.create_all(engine)
+    if using_postgres():
+        with engine.begin() as conn:
+            conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {EXTENSIONS_SCHEMA}"))
+            conn.execute(
+                text(
+                    f"CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA {EXTENSIONS_SCHEMA}"
+                )
+            )
+            conn.execute(
+                text(
+                    f"CREATE TABLE IF NOT EXISTS {CASE_VECTORS_TABLE} ("
+                    "case_id integer PRIMARY KEY REFERENCES support_cases (id), "
+                    f"embedding vector({EMBEDDING_DIMENSIONS}) NOT NULL)"
+                )
+            )
+        return
     with engine.begin() as conn:
         conn.execute(
             text(
@@ -128,6 +147,17 @@ def _create_schema(engine: Engine) -> None:
                 f"USING vec0(embedding float[{EMBEDDING_DIMENSIONS}])"
             )
         )
+
+
+def _vector_param(vector: list[float]) -> str | bytes:
+    """Encode a vector for the configured database.
+
+    :param vector: Embedding values.
+    :return: pgvector text such as ``[0.1,0.2]``, or packed floats for ``sqlite-vec``.
+    """
+    if using_postgres():
+        return json.dumps(vector)
+    return sqlite_vec.serialize_float32(vector)
 
 
 def _document_content(case: dict[str, Any]) -> str:
@@ -139,54 +169,62 @@ def _document_content(case: dict[str, Any]) -> str:
     return f"{case['problem']} Resolution: {case['resolution']}"
 
 
-def init_and_seed(path: Path | None = None, *, reset: bool = False) -> Path:
+def _is_seeded(engine: Engine) -> bool:
+    """Tell whether the support database already holds cases, adding any tables it is missing.
+
+    :param engine: Engine connected to the support database.
+    :return: True when at least one case is stored.
+    """
+    if not using_postgres() and not support_db_path().exists():
+        return False
+    _create_schema(engine)
+    with Session(engine) as session:
+        return (session.scalar(select(func.count(SupportCase.id))) or 0) > 0
+
+
+def init_and_seed(*, reset: bool = False) -> Engine:
     """Create the support tables and embed the seed cases if the database is empty.
 
-    Embeddings are computed before anything is written, so a failed embedding call leaves the
-    database unchanged.
+    Embeddings are computed before anything is deleted or written, so a failed embedding call
+    leaves the stored data unchanged.
 
-    :param path: Optional database path. Defaults to ``support_db_path()``.
-    :param reset: When ``True``, delete any existing database file before seeding.
-    :return: Path to the initialized SQLite database.
+    :param reset: When ``True``, delete all support data and embed every case again.
+    :return: Engine connected to the initialized database.
     """
-    target = path or support_db_path()
-    if reset and target.exists():
-        target.unlink()
+    engine = get_engine()
+    if not reset and _is_seeded(engine):
+        return engine
 
-    if target.exists():
-        engine = get_engine(target)
-        _create_schema(engine)  # adds tables added after the database was first seeded
-        with Session(engine) as session:
-            if (session.scalar(select(func.count(SupportCase.id))) or 0) > 0:
-                return target
-
-    # Finish every network call before the database file is created. A file that stays open
-    # during a long embedding run hit "attempt to write a readonly database" on the OneDrive folder.
+    # Close the file during the network calls. A file that stayed open during a long embedding
+    # run hit "attempt to write a readonly database" on the OneDrive folder.
+    engine.dispose()
     cases = load_seed_data()
     vectors = embed_documents(
         [(case["title"], _document_content(case)) for case in cases]
     )
 
-    engine = get_engine(target)
+    if reset:
+        with engine.begin() as conn:
+            conn.execute(text(f"DROP TABLE IF EXISTS {CASE_VECTORS_TABLE}"))
+        Base.metadata.drop_all(engine)
     _create_schema(engine)
+    insert_vector = text(
+        f"INSERT INTO {CASE_VECTORS_TABLE} (case_id, embedding) "
+        "VALUES (:case_id, CAST(:vector AS vector))"
+        if using_postgres()
+        else f"INSERT INTO {CASE_VECTORS_TABLE} (rowid, embedding) VALUES (:case_id, :vector)"
+    )
     with Session(engine) as session:
         for item, vector in zip(cases, vectors, strict=True):
             case = SupportCase(**item)
             session.add(case)
             session.flush()
             session.execute(
-                text(
-                    f"INSERT INTO {CASE_VECTORS_TABLE} (rowid, embedding) "
-                    "VALUES (:case_id, :vector)"
-                ),
-                {
-                    "case_id": case.id,
-                    "vector": sqlite_vec.serialize_float32(vector),
-                },
+                insert_vector, {"case_id": case.id, "vector": _vector_param(vector)}
             )
         session.commit()
 
-    return target
+    return engine
 
 
 def search_cases(
@@ -200,19 +238,18 @@ def search_cases(
     :return: Matches ordered from closest to farthest.
     """
     engine = engine or get_engine()
-    query_vector = embed_query(query)
+    query_vector = _vector_param(embed_query(query))
+    # Both backends rank by Euclidean distance, so results and distances match.
+    nearest = text(
+        f"SELECT case_id, embedding <-> CAST(:vector AS vector) AS distance "
+        f"FROM {CASE_VECTORS_TABLE} ORDER BY distance LIMIT :limit"
+        if using_postgres()
+        else f"SELECT rowid, distance FROM {CASE_VECTORS_TABLE} "
+        "WHERE embedding MATCH :vector AND k = :limit ORDER BY distance"
+    )
 
     with Session(engine) as session:
-        rows = session.execute(
-            text(
-                f"SELECT rowid, distance FROM {CASE_VECTORS_TABLE} "
-                "WHERE embedding MATCH :vector AND k = :limit ORDER BY distance"
-            ),
-            {
-                "vector": sqlite_vec.serialize_float32(query_vector),
-                "limit": limit,
-            },
-        ).all()
+        rows = session.execute(nearest, {"vector": query_vector, "limit": limit}).all()
         distances = {int(row[0]): float(row[1]) for row in rows}
         cases = {
             case.id: case
@@ -245,7 +282,7 @@ def main() -> None:
     parser.add_argument(
         "--reset",
         action="store_true",
-        help="Delete and rebuild support.db, re-embedding every case.",
+        help="Delete all support data in the configured database and embed every case again.",
     )
     parser.add_argument(
         "--search",
@@ -261,9 +298,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.search is not None:
-        target = support_db_path()
-        if not target.exists():
-            parser.error("No support database yet. Run with --reset first.")
+        if not _is_seeded(get_engine()):
+            parser.error("No support cases yet. Run without --search first.")
         matches = search_cases(args.search, limit=args.limit)
         for match in matches:
             print(
@@ -273,8 +309,8 @@ def main() -> None:
             print(f"      {match.resolution}")
         return
 
-    target = init_and_seed(reset=args.reset)
-    print(f"Support database ready: {target}")
+    engine = init_and_seed(reset=args.reset)
+    print(f"Support database ready: {engine.url.render_as_string(hide_password=True)}")
 
 
 if __name__ == "__main__":

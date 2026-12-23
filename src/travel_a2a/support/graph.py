@@ -15,7 +15,6 @@ from travel_a2a.support.db import get_engine
 from travel_a2a.support.tools import HopCallback, make_tools
 
 SYSTEM_PROMPT_PATH: Path = Path(__file__).with_name("prompts") / "system.md"
-CHECKPOINTS_FILENAME: str = "checkpoints-support.db"
 
 
 def build_graph(

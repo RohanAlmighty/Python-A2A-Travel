@@ -6,10 +6,9 @@ import uuid
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 
-from travel_a2a.bookings.db import init_and_seed
-from travel_a2a.bookings.graph import CHECKPOINTS_FILENAME, build_graph
+from travel_a2a.bookings.db import BOOKINGS_SCHEMA, init_and_seed
+from travel_a2a.bookings.graph import build_graph
 from travel_a2a.checkpointing import open_checkpointer
-from travel_a2a.config import db_path
 
 
 def main() -> None:
@@ -47,7 +46,7 @@ def main() -> None:
     thread_id = args.thread_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
 
-    with open_checkpointer(db_path(CHECKPOINTS_FILENAME)) as checkpointer:
+    with open_checkpointer(BOOKINGS_SCHEMA) as checkpointer:
         graph = build_graph(args.traveler, checkpointer=checkpointer)
         if question:
             graph.invoke({"messages": [HumanMessage(content=question)]}, config)

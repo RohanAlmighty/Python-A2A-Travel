@@ -1,19 +1,21 @@
 # 🛟 Support Agent
 
-Resolves travel support issues by searching past resolved cases by meaning using `sqlite-vec` and Gemini Embedding 2.
+Resolves travel support issues by searching past resolved cases by meaning using vector search (`sqlite-vec` or `pgvector`) and Gemini Embedding 2.
 
 > ✅ **Status:** Data, CLI agent, and A2A server built.
 
 ## 🎯 Responsibilities
 
-- Embed and index synthetic resolved support cases in `sqlite-vec`.
+- Embed and index synthetic resolved support cases in a vector table.
 - Search past cases by semantic similarity and propose a resolution.
 - Record validated credits and refunds directly (bounded to booking prices or matched case amounts, with a duplicate guard per case and traveler).
 - Expose capabilities over A2A on port `9002`.
 
 ## 🗄️ Storage
 
-- `data/support.db` — `support_cases` table (case records), a `sqlite-vec` `case_vectors` table with one 768-dimension vector per case (same ID), and `support_actions` (recorded credits and refunds).
+With SQLite, the data below is in local files. With Postgres, it is all in the `support` schema.
+
+- `data/support.db` — `support_cases` table (case records), a `case_vectors` table with one 768-dimension vector per case (same ID), and `support_actions` (recorded credits and refunds).
 - `data/checkpoints-support.db` — conversation history for the A2A server, so follow-up questions keep their context. The CLI answers one question and keeps no history.
 
 ## 🧰 Tools
@@ -27,7 +29,7 @@ Resolves travel support issues by searching past resolved cases by meaning using
 
 The traveler is fixed when the agent is built, so the model cannot act for another traveler.
 
-Support never reads `bookings.db` directly. Booking lookups go to the Travel & Bookings Agent over A2A, with the traveler's email in the request metadata. Bookings attaches the booking rows to its reply as a data part, and Support checks amounts against those rows, never against prices in the reply text. The Bookings server has to be running for `list_my_bookings`, and for any refund or credit that needs a booking price. If it cannot be reached, Support says so and records nothing. The `Support → Bookings` hop is one-way and read-only, so Bookings never calls Support.
+Support never reads the bookings data directly, even when both agents share one Postgres database. Booking lookups go to the Travel & Bookings Agent over A2A, with the traveler's email in the request metadata. Bookings attaches the booking rows to its reply as a data part, and Support checks amounts against those rows, never against prices in the reply text. The Bookings server has to be running for `list_my_bookings`, and for any refund or credit that needs a booking price. If it cannot be reached, Support says so and records nothing. The `Support → Bookings` hop is one-way and read-only, so Bookings never calls Support.
 
 ## 💸 Credits and Refunds
 
@@ -96,6 +98,6 @@ Search past cases:
 uv run python -B -m travel_a2a.support.db --search "my flight was cancelled and I want my money back"
 ```
 
-Run the seed step with `--reset` after changing `seed_data.json`. The file is rebuilt and every case is embedded again.
+Run the seed step with `--reset` after changing `seed_data.json`. Every case is embedded again, and recorded credits and refunds are deleted.
 
-The database also needs `support_actions`, which is added automatically to an existing `support.db` the first time the CLI runs. `--reset` is not needed for that.
+The database also needs `support_actions`, which is added automatically to an existing database the first time the CLI runs. `--reset` is not needed for that.

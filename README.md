@@ -12,8 +12,8 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 
 | Agent | Stack | Capabilities |
 | --- | --- | --- |
-| 🛫 [**Travel & Bookings Agent**](docs/agents/bookings.md) | LangGraph, SQLite (SQLAlchemy) | Search flights, list bookings, book, change, and cancel flights (with confirmation) |
-| 🛟 [**Support Agent**](docs/agents/support.md) | LangGraph, `sqlite-vec`, Gemini Embedding 2 | Find similar past cases, propose resolutions, record validated credits and refunds |
+| 🛫 [**Travel & Bookings Agent**](docs/agents/bookings.md) | LangGraph, SQLite or Postgres (SQLAlchemy) | Search flights, list bookings, book, change, and cancel flights (with confirmation) |
+| 🛟 [**Support Agent**](docs/agents/support.md) | LangGraph, `sqlite-vec` or `pgvector`, Gemini Embedding 2 | Find similar past cases, propose resolutions, record validated credits and refunds |
 | 🧭 [**Host Agent**](docs/agents/host.md) | A2A client and server, Gemini Decision 2 | Discover agents, route questions, keep conversation state, serve the web UI |
 
 ## ✅ Prerequisites
@@ -30,7 +30,7 @@ uv sync
 uv run python -B -m travel_a2a.run_all
 ```
 
-This starts all three servers and seeds the databases on the first run. Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) to chat, and press `Ctrl+C` to stop everything.
+This starts all three servers and seeds the databases on the first run. Data is stored in local SQLite files by default. To use a hosted database such as Supabase, see [Choose the Database](docs/quickstart.md#12-choose-the-database). Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) to chat, and press `Ctrl+C` to stop everything.
 
 ## 📚 Documentation
 
@@ -41,7 +41,7 @@ This starts all three servers and seeds the databases on the first run. Open [ht
 | 🗂️ [Project Structure](docs/project-structure.md) | Repository directory layout and module responsibilities |
 | 🗺️ [Roadmap](docs/roadmap.md) | Status of each capability and what is next |
 | 🛫 [Travel & Bookings Agent](docs/agents/bookings.md) | Flight search, booking, changes, cancellations, and data model |
-| 🛟 [Support Agent](docs/agents/support.md) | Semantic case search (`sqlite-vec`) and validated credits and refunds |
+| 🛟 [Support Agent](docs/agents/support.md) | Semantic case search (`sqlite-vec` or `pgvector`) and validated credits and refunds |
 | 🧭 [Host Agent](docs/agents/host.md) | Agent Card discovery, Decision 2 routing, multi-turn orchestration, and web UI |
 
 ## 📄 License

@@ -9,8 +9,10 @@ from sqlalchemy import Engine, ForeignKey, String, create_engine, event, func, s
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from travel_a2a.config import db_path
+from travel_a2a.database import postgres_engine, using_postgres
 
 BOOKINGS_DB_FILENAME: str = "bookings.db"
+BOOKINGS_SCHEMA: str = "bookings"
 SEED_DATA_PATH: Path = Path(__file__).with_name("seed_data.json")
 
 
@@ -140,14 +142,14 @@ def load_seed_data(path: Path = SEED_DATA_PATH) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def get_engine(path: Path | None = None) -> Engine:
-    """Create a SQLAlchemy engine for the bookings SQLite database with foreign keys enabled.
+def get_engine() -> Engine:
+    """Return a SQLAlchemy engine for the bookings tables in the configured database.
 
-    :param path: Optional database path. Defaults to ``bookings_db_path()``.
-    :return: Configured SQLAlchemy ``Engine``.
+    :return: Shared Postgres engine, or a SQLite engine with foreign keys enabled.
     """
-    target = path or bookings_db_path()
-    engine = create_engine(f"sqlite:///{target}")
+    if using_postgres():
+        return postgres_engine(BOOKINGS_SCHEMA)
+    engine = create_engine(f"sqlite:///{bookings_db_path()}")
 
     @event.listens_for(engine, "connect")
     def _enable_foreign_keys(
@@ -160,24 +162,21 @@ def get_engine(path: Path | None = None) -> Engine:
     return engine
 
 
-def init_and_seed(path: Path | None = None, *, reset: bool = False) -> Path:
+def init_and_seed(*, reset: bool = False) -> Engine:
     """Create all bookings tables and insert the JSON seed data if the database is empty.
 
-    :param path: Optional database path. Defaults to ``bookings_db_path()``.
-    :param reset: When ``True``, remove any existing database file before seeding.
-    :return: Path to the initialized SQLite database.
+    :param reset: When ``True``, delete all bookings data before seeding.
+    :return: Engine connected to the initialized database.
     """
-    target = path or bookings_db_path()
-    if reset and target.exists():
-        target.unlink()
-
-    engine = get_engine(target)
+    engine = get_engine()
+    if reset:
+        Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     seed = load_seed_data()
 
     with Session(engine) as session:
         if (session.scalar(select(func.count(Flight.id))) or 0) > 0:
-            return target
+            return engine
 
         travelers_by_email: dict[str, Traveler] = {}
         for item in seed["travelers"]:
@@ -243,17 +242,16 @@ def init_and_seed(path: Path | None = None, *, reset: bool = False) -> Path:
 
         session.commit()
 
-    return target
+    return engine
 
 
-def list_sample_flights(limit: int = 5, path: Path | None = None) -> list[Flight]:
+def list_sample_flights(engine: Engine, limit: int = 5) -> list[Flight]:
     """Fetch a sample of flights ordered by departure date.
 
+    :param engine: Engine connected to the bookings database.
     :param limit: Maximum number of flights to return.
-    :param path: Optional database path. Defaults to ``bookings_db_path()``.
     :return: List of ``Flight`` ORM objects.
     """
-    engine = get_engine(path)
     with Session(engine) as session:
         stmt = select(Flight).order_by(Flight.departure_date.asc()).limit(limit)
         return list(session.scalars(stmt).all())
@@ -265,12 +263,12 @@ def main() -> None:
     :return: None.
     """
     parser = argparse.ArgumentParser(
-        description="Initialize and seed the bookings SQLite database."
+        description="Initialize and seed the bookings database."
     )
     parser.add_argument(
         "--reset",
         action="store_true",
-        help="Delete and recreate bookings.db before seeding.",
+        help="Delete all bookings data in the configured database before seeding.",
     )
     parser.add_argument(
         "--limit",
@@ -280,10 +278,10 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    target = init_and_seed(reset=args.reset)
-    flights = list_sample_flights(limit=args.limit, path=target)
+    engine = init_and_seed(reset=args.reset)
+    flights = list_sample_flights(engine, limit=args.limit)
 
-    print(f"Database ready: {target}")
+    print(f"Database ready: {engine.url.render_as_string(hide_password=True)}")
     print(f"Showing {len(flights)} sample flights:")
     for flight in flights:
         print(

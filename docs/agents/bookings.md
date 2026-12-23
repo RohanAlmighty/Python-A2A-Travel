@@ -1,6 +1,6 @@
 # 🛫 Travel & Bookings Agent
 
-Handles flight search, existing bookings lookup, and booking, changing, and cancelling flights, backed by SQLite (SQLAlchemy).
+Handles flight search, existing bookings lookup, and booking, changing, and cancelling flights, backed by SQLite or Postgres (SQLAlchemy).
 
 > ✅ **Status:** Data, CLI agent, confirmation pause, and A2A server built.
 
@@ -33,7 +33,10 @@ Handles flight search, existing bookings lookup, and booking, changing, and canc
 
 ## 💾 Checkpoints
 
-- `data/checkpoints-bookings.db`: LangGraph `SqliteSaver` checkpoints, stored in rollback-journal mode so the file works on synced folders. A paused booking survives a process restart and can be resumed with `--thread-id` (CLI) or the task's context ID (A2A).
+- **SQLite:** `data/checkpoints-bookings.db`, in rollback-journal mode so the file works on synced folders.
+- **Postgres:** checkpoint tables in the `bookings` schema.
+
+A paused booking survives a process restart and can be resumed with `--thread-id` (CLI) or the task's context ID (A2A).
 
 ## 🔌 A2A Server
 
@@ -74,7 +77,7 @@ Each booking stores the tool call ID as `request_id`, which is unique. If the se
 
 ## 🗄️ Data Model
 
-Stored in `data/bookings.db` via SQLAlchemy ORM, seeded from synthetic JSON fixtures:
+Stored in `data/bookings.db`, or in the `bookings` schema on Postgres, via SQLAlchemy ORM, seeded from synthetic JSON fixtures:
 
 - `airports` — airport codes and city names for search resolution
 - `travelers` — synthetic traveler profiles and loyalty tiers

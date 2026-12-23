@@ -19,13 +19,14 @@ Python-A2A-Travel/
 │       ├── config.py              # ⚙️ Paths, env, model config loader, Gemini chat model
 │       ├── models.json            # 🤖 Model IDs, stages, and roles (chat, routing, embedding)
 │       ├── prompts.py             # 📝 Prompt template loader
-│       ├── checkpointing.py       # 💾 Shared LangGraph SqliteSaver helper (rollback-journal mode)
+│       ├── database.py            # 🔀 SQLite or Postgres switch and shared Postgres connections
+│       ├── checkpointing.py       # 💾 Shared LangGraph checkpoint store (SQLite or Postgres)
 │       ├── run_all.py             # 🚀 Start Bookings, Support, and Host servers together (Ctrl+C stops all)
 │       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader
 │       │   ├── seed_data.json     # 🌱 Synthetic travelers, flights, and bookings
 │       │   ├── tools.py           # 🧰 search_flights, list_my_bookings, book_flight, cancel_booking, modify_booking
-│       │   ├── graph.py           # 🕸️ LangGraph state, graph, SqliteSaver
+│       │   ├── graph.py           # 🕸️ LangGraph state and graph
 │       │   ├── executor.py        # 🔁 A2A executor: maps graph pauses to task states
 │       │   ├── agent_card.py      # 📇 Agent Card and skills
 │       │   ├── cli.py             # 💬 Command-line runner for the agent
@@ -33,7 +34,7 @@ Python-A2A-Travel/
 │       │   │   └── system.md      # 📝 System prompt template
 │       │   └── server.py          # 🌐 A2A REST server on port 9001
 │       ├── support/               # 🛟 Support Agent (port 9002)
-│       │   ├── db.py              # 🔍 sqlite-vec schema, seeding, and similar-case search
+│       │   ├── db.py              # 🔍 Vector schema (sqlite-vec or pgvector), seeding, and similar-case search
 │       │   ├── tools.py           # 🧰 search_past_cases, list_my_bookings, issue_credit, issue_refund
 │       │   ├── graph.py           # 🕸️ LangGraph agent and checkpoints
 │       │   ├── cli.py             # 💬 Command-line runner for the agent

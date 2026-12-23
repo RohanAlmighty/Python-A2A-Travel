@@ -15,7 +15,6 @@ from travel_a2a.config import create_chat_model
 from travel_a2a.prompts import load_prompt
 
 SYSTEM_PROMPT_PATH: Path = Path(__file__).with_name("prompts") / "system.md"
-CHECKPOINTS_FILENAME: str = "checkpoints-bookings.db"
 
 
 def build_graph(

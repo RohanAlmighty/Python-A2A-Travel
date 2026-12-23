@@ -188,3 +188,26 @@ uv run python -B -m travel_a2a.run_all
 Press `Ctrl+C` in that terminal to stop all three servers together. If a port is already in use, the command stops and tells you which one.
 
 Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Choose a traveler to sign in, then ask a question and watch the request move between agents. Answering **Yes** to a booking saves it.
+
+## 12. Choose the Database
+
+`DB_BACKEND` in `.env` decides where data, vectors, and checkpoints are stored. Restart the servers after changing it.
+
+| `DB_BACKEND` | Storage |
+| --- | --- |
+| `sqlite` (default) | Local files in `data/` |
+| `postgres` | One Postgres database, set in `DATABASE_URL` |
+
+To use Supabase:
+
+1. Create a project, open **Connect**, and copy the **Session pooler** URL (port `5432`). The transaction pooler (port `6543`) does not work here.
+2. Set both values in `.env`. Percent-encode special characters in the password, for example `@` as `%40`:
+
+   ```bash
+   DB_BACKEND=postgres
+   DATABASE_URL=postgresql://postgres.<PROJECT_REF>:<PASSWORD>@<POOLER_HOST>:5432/postgres
+   ```
+
+3. Start the app as usual. The first start creates the `bookings` and `support` schemas and loads the synthetic data.
+
+The two backends are separate, so bookings made on one do not appear on the other. If the Postgres settings are missing or the database cannot be reached, the servers stop with an error instead of switching to SQLite. `--reset` acts on the selected backend.
