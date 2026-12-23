@@ -4,13 +4,12 @@ Gemini Embedding 2 does not accept a ``task_type``. The task is written into the
 so queries and documents each use their own prefix.
 """
 
-import os
 from collections.abc import Sequence
 
 from google import genai
 from google.genai import types
 
-from travel_a2a.config import load_model_config
+from travel_a2a.config import gemini_api_key, load_model_config
 
 EMBEDDING_DIMENSIONS: int = 768
 QUERY_TEMPLATE: str = "task: search result | query: {query}"
@@ -23,10 +22,7 @@ def create_embedding_client() -> genai.Client:
     :return: ``genai.Client`` configured with ``GEMINI_API_KEY``.
     :raises ValueError: If ``GEMINI_API_KEY`` is not set.
     """
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("Set GEMINI_API_KEY in .env or your shell environment.")
-    return genai.Client(api_key=api_key)
+    return genai.Client(api_key=gemini_api_key())
 
 
 def _embed(texts: Sequence[str]) -> list[list[float]]:

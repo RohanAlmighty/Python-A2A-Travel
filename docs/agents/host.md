@@ -11,7 +11,7 @@ Routes traveler questions to specialist agents discovered through their A2A Agen
 - Send the question to the chosen specialist over A2A and return its reply unchanged.
 - Answer out-of-scope questions with a list of what the Host can help with. No specialist is called.
 - Forward the traveler's reply to a specialist that is waiting for input, without routing it again.
-- Serve the A2A API and the web UI on port `8000`.
+- Serve the A2A API and the web UI on port `8000` by default.
 
 ## 🔀 Routing
 
@@ -81,6 +81,16 @@ The server discovers both specialists at startup, so start them first. Requests 
 
 To answer a confirmation, send the next message with the `contextId` and `taskId` from the response.
 
+### Address and Health
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Address the server listens on. `0.0.0.0` accepts connections from other machines. |
+| `PORT` | `8000` | Port the server listens on. |
+| `PUBLIC_URL` | `http://127.0.0.1:<PORT>` | Address advertised in the Agent Card. |
+
+`GET /health` returns `{"status": "ok"}` while the server is running.
+
 ### Streaming
 
 `POST /message:stream` sends live status updates as server-sent events. Each `TASK_STATE_WORKING` update carries one step in its metadata:
@@ -102,7 +112,7 @@ Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A
 - **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
 - **Chat:** ask a question and answer confirmations with the Yes and No buttons.
 - **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The same goes for the line between Support and Bookings, which shows while Support asks Bookings for booking details. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
-- **Agent details:** select a circle to see its Agent Card: address, protocol, framework, model, skills, and a link to the raw JSON. The model comes from `models.json` and the framework is set in `web/app.js`, because Agent Cards list neither. **You** shows the signed-in traveler. Cards are read when the Host starts.
+- **Agent details:** select a circle to see its Agent Card: address, protocol, framework, model, skills, and a link to the raw JSON. When the app is hosted, the address and link are hidden for the specialists, because visitors cannot reach them. The model comes from `models.json` and the framework is set in `web/app.js`, because Agent Cards list neither. **You** shows the signed-in traveler. Cards are read when the Host starts.
 - **Steps:** each step with its model and the time it took. A call from Support to Bookings is indented under the Support step. Hidden until the first message. Models come from `models.json` when the server starts; the agents do not report them.
 
 A switch changes between the light and dark themes. The first visit follows the system setting, and the choice is saved in the browser.

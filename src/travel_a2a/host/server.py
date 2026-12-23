@@ -1,4 +1,4 @@
-"""Serve the Host Agent over A2A (REST binding) and its web page on port 8000."""
+"""Serve the Host Agent over A2A (REST binding) and its web page, on port 8000 by default."""
 
 import asyncio
 from pathlib import Path
@@ -12,9 +12,12 @@ from a2a.server.routes import create_agent_card_routes, create_rest_routes
 from a2a.server.tasks.inmemory_task_store import InMemoryTaskStore
 from a2a.types.a2a_pb2 import AgentCard
 from starlette.applications import Starlette
-from starlette.routing import Mount
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from travel_a2a.config import host_bind, host_public_url
 from travel_a2a.host.agent import HostAgent
 from travel_a2a.host.agent_card import build_agent_card
 from travel_a2a.host.discovery import discover_routes
@@ -22,9 +25,16 @@ from travel_a2a.host.executor import HostExecutor
 from travel_a2a.host.routing import create_decision_client
 from travel_a2a.host.web_page import create_page_route
 
-HOST_HOST: str = "127.0.0.1"
-HOST_PORT: int = 8000
 WEB_DIR: Path = Path(__file__).with_name("web")
+
+
+async def health(_request: Request) -> JSONResponse:
+    """Report that the Host is up, for hosting platforms that poll a health URL.
+
+    :param _request: Incoming request, not used.
+    :return: JSON response with ``{"status": "ok"}``.
+    """
+    return JSONResponse({"status": "ok"})
 
 
 def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starlette:
@@ -43,6 +53,7 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
     )
     # The REST routes must come last: they include a `/{tenant}` mount that would shadow the others.
     routes = [
+        Route("/health", health),
         create_page_route(WEB_DIR / "index.html", card, agent_cards),
         Mount("/static", StaticFiles(directory=WEB_DIR)),
         *create_agent_card_routes(card),
@@ -52,11 +63,12 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
 
 
 def main() -> None:
-    """Discover the specialists and start the Host A2A server on port 8000.
+    """Discover the specialists and start the Host A2A server (``HOST``/``PORT``, default port 8000).
 
     :return: None.
     :raises SystemExit: If a specialist Agent Card cannot be fetched.
     """
+    bind_host, bind_port = host_bind()
     try:
         routes = asyncio.run(discover_routes())
     except A2AError as error:
@@ -66,8 +78,8 @@ def main() -> None:
     host = HostAgent(routes, create_decision_client())
     # Each skill has its own route, so the same card appears once per skill.
     cards = {route.card.name: route.card for route in routes.values()}
-    app = build_app(f"http://{HOST_HOST}:{HOST_PORT}", host, list(cards.values()))
-    uvicorn.run(app, host=HOST_HOST, port=HOST_PORT)
+    app = build_app(host_public_url(bind_port), host, list(cards.values()))
+    uvicorn.run(app, host=bind_host, port=bind_port)
 
 
 if __name__ == "__main__":

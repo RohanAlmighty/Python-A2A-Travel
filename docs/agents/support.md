@@ -42,7 +42,7 @@ Support never reads the bookings data directly, even when both agents share one 
 Ask about a problem:
 
 ```bash
-uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
+uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Singapore was cancelled, I want my money back"
 ```
 
 The CLI also needs the Travel & Bookings server (`9001`) running for booking lookups.
@@ -51,7 +51,7 @@ The system prompt is in `src/travel_a2a/support/prompts/system.md`. It is filled
 
 ## 🔌 A2A Server
 
-Run the server (ensures `support.db` is ready on startup). Start the Travel & Bookings server first, or use `run_all`, so booking lookups work:
+Run the server (ensures the support database is ready on startup). Start the Travel & Bookings server first, or use `run_all`, so booking lookups work:
 
 ```bash
 uv run python -B -m travel_a2a.support.server
@@ -71,7 +71,7 @@ uv run python -B -m travel_a2a.support.server
 | Reply ready | `TASK_STATE_COMPLETED` |
 | Missing `traveler_email` | `TASK_STATE_FAILED` |
 
-Each A2A `contextId` is one conversation. Tasks are held in memory, so they are lost on restart. Conversation history and recorded credits and refunds are kept on disk.
+Each A2A `contextId` is one conversation. Tasks are held in memory, so they are lost on restart. Conversation history and recorded credits and refunds are kept in the database.
 
 ## 📚 Seed Data
 
@@ -89,7 +89,7 @@ Each A2A `contextId` is one conversation. Tasks are held in memory, so they are 
 Seed the index (calls Gemini once per case; skipped if the database already has cases):
 
 ```bash
-uv run python -B -m travel_a2a.support.db --reset
+uv run python -B -m travel_a2a.support.db
 ```
 
 Search past cases:

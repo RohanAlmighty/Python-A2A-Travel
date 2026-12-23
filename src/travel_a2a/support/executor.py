@@ -10,11 +10,10 @@ from a2a.types.a2a_pb2 import Message, TaskState
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
+from travel_a2a.config import TRAVELER_METADATA_KEY
 from travel_a2a.support.agent_card import AGENT_NAME
 from travel_a2a.support.graph import build_graph
 from travel_a2a.support.tools import HopCallback
-
-TRAVELER_METADATA_KEY: str = "traveler_email"
 
 
 def _reply(text: str, context: RequestContext) -> Message:

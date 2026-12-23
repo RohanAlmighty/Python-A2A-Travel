@@ -8,13 +8,17 @@ import time
 import urllib.request
 from urllib.parse import urlsplit
 
-# The Host reads the specialists' Agent Cards at startup, so it must come last.
+from travel_a2a.config import host_bind
+
+# The specialists always stay on this machine. The Host comes last because it reads their Agent Cards.
 SPECIALISTS: tuple[tuple[str, str], ...] = (
     ("travel_a2a.bookings.server", "http://127.0.0.1:9001"),
     ("travel_a2a.support.server", "http://127.0.0.1:9002"),
 )
-HOST: tuple[str, str] = ("travel_a2a.host.server", "http://127.0.0.1:8000")
+HOST_MODULE: str = "travel_a2a.host.server"
 CARD_PATH: str = "/.well-known/agent-card.json"
+# Addresses that listen on every interface can be reached through 127.0.0.1 from this machine.
+WILDCARD_HOSTS: frozenset[str] = frozenset({"", "0.0.0.0", "::"})
 # The first start also embeds the support cases, which needs several Gemini calls.
 READY_TIMEOUT_SECONDS: float = 60.0
 
@@ -86,10 +90,15 @@ def _stop_all(processes: list[subprocess.Popen[bytes]]) -> None:
 def main() -> None:
     """Start Bookings, Support, and Host servers, then stop all on exit.
 
+    The Host address comes from ``HOST`` and ``PORT`` (see ``travel_a2a.config.host_bind``).
+
     :return: None.
     :raises SystemExit: If a port is taken or a server stops unexpectedly.
     """
-    for _, url in (*SPECIALISTS, HOST):
+    bind_host, bind_port = host_bind()
+    probe_host = "127.0.0.1" if bind_host in WILDCARD_HOSTS else bind_host
+    host = (HOST_MODULE, f"http://{probe_host}:{bind_port}")
+    for _, url in (*SPECIALISTS, host):
         _check_port_free(url)
     processes: list[subprocess.Popen[bytes]] = []
 
@@ -106,13 +115,13 @@ def main() -> None:
         for (module, url), proc in zip(SPECIALISTS, processes, strict=True):
             _wait_until_ready(module, url, proc)
 
-        host_module, host_url = HOST
+        host_module, host_url = host
         processes.append(_start(host_module))
         _wait_until_ready(host_module, host_url, processes[-1])
         print(f"All servers running. Web UI: {host_url}/ (Press Ctrl+C to stop)")
 
         while True:
-            for (module, _), proc in zip((*SPECIALISTS, HOST), processes, strict=True):
+            for (module, _), proc in zip((*SPECIALISTS, host), processes, strict=True):
                 if proc.poll() is not None:
                     raise SystemExit(f"{module} stopped. Stopping the others.")
             time.sleep(0.5)

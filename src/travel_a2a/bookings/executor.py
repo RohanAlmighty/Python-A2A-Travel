@@ -18,8 +18,7 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.types import Command
 
 from travel_a2a.bookings.graph import build_graph
-
-TRAVELER_METADATA_KEY: str = "traveler_email"
+from travel_a2a.config import TRAVELER_METADATA_KEY
 
 
 def _has_unfinished_step(messages: list[BaseMessage]) -> bool:

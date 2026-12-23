@@ -17,7 +17,8 @@ from a2a.types.a2a_pb2 import (
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.struct_pb2 import Struct
 
-TRAVELER_METADATA_KEY: str = "traveler_email"
+from travel_a2a.config import TRAVELER_METADATA_KEY
+
 PROTOCOL_BINDING: str = "HTTP+JSON"
 REQUEST_TIMEOUT_SECONDS: float = 120.0
 

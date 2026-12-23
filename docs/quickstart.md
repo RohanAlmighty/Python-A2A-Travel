@@ -90,8 +90,10 @@ curl -s -X POST http://127.0.0.1:9001/message:send \
 Embed the synthetic resolved cases into `data/support.db` (one Gemini call per case):
 
 ```bash
-uv run python -B -m travel_a2a.support.db --reset
+uv run python -B -m travel_a2a.support.db
 ```
+
+This is skipped if cases already exist. Add `--reset` to rebuild the index, which also deletes every recorded credit and refund.
 
 Search the index for past cases similar to a traveler's question:
 
@@ -106,7 +108,7 @@ The top match should be `SUP-1002`, the refund for an airline-cancelled flight.
 Describe a problem. The agent searches past cases, proposes a resolution, and records a validated credit or refund when applicable. Start the Travel & Bookings server first (`9001`), because booking lookups go to it over A2A:
 
 ```bash
-uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
+uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Singapore was cancelled, I want my money back"
 ```
 
 ## 8. Run the Support A2A Server
@@ -129,7 +131,7 @@ Send a support request (requires `A2A-Version: 1.0` and `metadata.traveler_email
 curl -s -X POST http://127.0.0.1:9002/message:send \
   -H 'Content-Type: application/json' \
   -H 'A2A-Version: 1.0' \
-  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"My flight to Tokyo was cancelled, I want my money back"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"My flight to Singapore was cancelled, I want my money back"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
 ```
 
 ## 9. Route Questions with the Host Agent
@@ -186,6 +188,8 @@ uv run python -B -m travel_a2a.run_all
 ```
 
 Press `Ctrl+C` in that terminal to stop all three servers together. If a port is already in use, the command stops and tells you which one.
+
+By default only this machine can reach the Host. To listen on all interfaces or another port, set `HOST` and `PORT` in `.env`. `PUBLIC_URL` sets the address the Host advertises in its Agent Card. The Host also answers `GET /health` with `{"status": "ok"}`.
 
 Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Choose a traveler to sign in, then ask a question and watch the request move between agents. Answering **Yes** to a booking saves it.
 

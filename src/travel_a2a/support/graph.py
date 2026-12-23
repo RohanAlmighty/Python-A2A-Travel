@@ -27,7 +27,7 @@ def build_graph(
 
     :param traveler_email: Email address of the traveler the agent is serving.
     :param checkpointer: Optional checkpoint saver for multi-turn state.
-    :param support_engine: Optional engine for ``support.db``. Defaults to the support database.
+    :param support_engine: Optional SQLAlchemy engine. Defaults to the support database.
     :param on_hop: Optional callback notified around A2A calls to the Bookings Agent.
     :return: Compiled LangGraph runnable. Invoke with ``{"messages": [...]}``.
     """

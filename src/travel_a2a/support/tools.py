@@ -222,7 +222,7 @@ def make_tools(
     The traveler is fixed here rather than chosen by the model, so the model cannot act for another traveler.
     Booking details are fetched from the Travel & Bookings Agent over A2A (read-only, one hop).
 
-    :param support_engine: SQLAlchemy engine for ``support.db``.
+    :param support_engine: SQLAlchemy engine for the support database.
     :param traveler_email: Email address of the traveler the agent is serving.
     :param on_hop: Optional callback notified around the A2A call to Bookings.
     :return: The ``search_past_cases``, ``list_my_bookings``, ``issue_credit``, and ``issue_refund`` tools.

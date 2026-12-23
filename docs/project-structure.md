@@ -16,7 +16,7 @@ Python-A2A-Travel/
 ├── src/
 │   └── travel_a2a/
 │       ├── __init__.py
-│       ├── config.py              # ⚙️ Paths, env, model config loader, Gemini chat model
+│       ├── config.py              # ⚙️ Paths, env, Host address, model config, Gemini key and chat model
 │       ├── models.json            # 🤖 Model IDs, stages, and roles (chat, routing, embedding)
 │       ├── prompts.py             # 📝 Prompt template loader
 │       ├── database.py            # 🔀 SQLite or Postgres switch and shared Postgres connections
@@ -60,5 +60,6 @@ Python-A2A-Travel/
 ├── .gitignore
 ├── LICENSE
 ├── pyproject.toml
-└── README.md
+├── README.md
+└── uv.lock
 ```

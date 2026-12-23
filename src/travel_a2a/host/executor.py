@@ -10,8 +10,8 @@ from a2a.server.tasks.task_updater import TaskUpdater
 from a2a.types.a2a_pb2 import Message, TaskState
 from google.genai.errors import APIError
 
+from travel_a2a.config import TRAVELER_METADATA_KEY
 from travel_a2a.host.agent import HostAgent
-from travel_a2a.host.delegate import TRAVELER_METADATA_KEY
 
 logger = logging.getLogger(__name__)
 

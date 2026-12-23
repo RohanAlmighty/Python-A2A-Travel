@@ -1,12 +1,11 @@
 """Route a traveler question to one specialist skill with a Gemini Decision 2 choice question."""
 
-import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from google import genai
 
-from travel_a2a.config import load_model_config
+from travel_a2a.config import gemini_api_key, load_model_config
 from travel_a2a.host.discovery import SkillRoute
 
 ROUTE_QUESTION_KEY: str = "route"
@@ -72,10 +71,9 @@ def create_decision_client() -> genai.Client:
     :return: Client configured with ``GEMINI_API_KEY``.
     :raises ValueError: If ``GEMINI_API_KEY`` is not set.
     """
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise ValueError("Set GEMINI_API_KEY in .env or your shell environment.")
-    return genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+    return genai.Client(
+        api_key=gemini_api_key(), http_options={"api_version": "v1beta"}
+    )
 
 
 def build_criteria(routes: Mapping[str, SkillRoute]) -> dict[str, str]:

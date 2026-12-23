@@ -475,7 +475,7 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
 
     The traveler is fixed here rather than chosen by the model, so the model cannot read, book, or change bookings for another traveler.
 
-    :param engine: SQLAlchemy engine for ``bookings.db``.
+    :param engine: SQLAlchemy engine for the bookings database.
     :param traveler_email: Email address of the traveler the agent is serving.
     :return: The ``search_flights``, ``list_my_bookings``, ``book_flight``, ``cancel_booking``, and
         ``modify_booking`` tools.

@@ -169,6 +169,15 @@ function make(tag, className, text = "") {
   return element;
 }
 
+function isLocal(hostname) {
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
+
+// When the app is hosted, the specialists run on private addresses that visitors cannot open.
+function isReachable(url) {
+  return !isLocal(new URL(url).hostname) || isLocal(location.hostname);
+}
+
 // What the card shows for a node: the signed-in traveler, or an Agent Card.
 function cardDetails(key) {
   if (key === "user") {
@@ -176,11 +185,12 @@ function cardDetails(key) {
   }
   const card = key === "host" ? cards.host : cards.agents.find(({ name }) => name === key);
   const { url, protocolBinding, protocolVersion } = card.supportedInterfaces[0];
+  const reachable = isReachable(url);
   return {
     title: card.name,
     about: card.description,
     facts: [
-      ["Address", url],
+      ...(reachable ? [["Address", url]] : []),
       ["Protocol", `A2A ${protocolVersion}, ${protocolBinding}`],
       ...(key === "host" ? [] : [["Framework", "LangGraph"]]),
       ["Streaming", card.capabilities?.streaming ? "Yes" : "No"],
@@ -189,7 +199,7 @@ function cardDetails(key) {
       ["Model", key === "host" ? models.routing : agentModels(key)],
     ],
     skills: card.skills ?? [],
-    source: `${url.replace(/\/$/, "")}/.well-known/agent-card.json`,
+    source: reachable ? `${url.replace(/\/$/, "")}/.well-known/agent-card.json` : null,
   };
 }
 
