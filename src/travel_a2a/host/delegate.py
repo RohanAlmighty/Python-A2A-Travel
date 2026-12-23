@@ -1,11 +1,12 @@
 """Send a traveler message to a specialist agent over A2A and read back its reply."""
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 from a2a.client import ClientConfig, ClientFactory
-from a2a.helpers import get_text_parts, new_text_message
+from a2a.helpers import get_data_parts, get_text_parts, new_text_message
 from a2a.types.a2a_pb2 import (
     AgentCard,
     Role,
@@ -20,6 +21,7 @@ TRAVELER_METADATA_KEY: str = "traveler_email"
 PROTOCOL_BINDING: str = "HTTP+JSON"
 REQUEST_TIMEOUT_SECONDS: float = 120.0
 
+# Receives one progress step as metadata, such as ``{"step": "sent", "agent": ..., "skill": ...}``.
 StepCallback = Callable[[dict[str, str]], Awaitable[None]]
 
 
@@ -30,11 +32,13 @@ class AgentReply:
     :ivar text: Text of the agent's reply, or of its prompt when it is waiting for input.
     :ivar state: A2A task state name, for example ``TASK_STATE_COMPLETED``.
     :ivar task_id: ID of the specialist's task, needed to answer a paused task.
+    :ivar data: Structured data parts attached to the reply, if any.
     """
 
     text: str
     state: str
     task_id: str
+    data: list[Any] = field(default_factory=list)
 
 
 def _task_text(task: Task) -> str:
@@ -88,12 +92,14 @@ async def send_to_agent(
         client = ClientFactory(config).create(card)
         state = TaskState.TASK_STATE_UNSPECIFIED
         text = ""
+        data: list[Any] = []
         reply_task_id = task_id or ""
         async for response in client.send_message(request):
             if response.HasField("task"):
                 state = response.task.status.state
                 reply_task_id = response.task.id
                 text = _task_text(response.task) or text
+                data = get_data_parts(response.task.status.message.parts)
             elif response.HasField("status_update"):
                 update = response.status_update
                 state = update.status.state
@@ -102,10 +108,13 @@ async def send_to_agent(
                     text = (
                         "\n".join(get_text_parts(update.status.message.parts)) or text
                     )
+                    data = get_data_parts(update.status.message.parts)
                 if on_step and update.HasField("metadata"):
                     step_meta = MessageToDict(update.metadata)
                     if "step" in step_meta:
                         await on_step(step_meta)
             elif response.HasField("message"):
                 text = "\n".join(get_text_parts(response.message.parts))
-    return AgentReply(text=text, state=TaskState.Name(state), task_id=reply_task_id)
+    return AgentReply(
+        text=text, state=TaskState.Name(state), task_id=reply_task_id, data=data
+    )

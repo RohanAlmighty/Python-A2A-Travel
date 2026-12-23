@@ -2,21 +2,18 @@
 
 import asyncio
 import uuid
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from a2a.client.errors import A2AError
 from google import genai
 
-from travel_a2a.host.delegate import send_to_agent
+from travel_a2a.host.delegate import StepCallback, send_to_agent
 from travel_a2a.host.discovery import SkillRoute
 from travel_a2a.host.routing import Exchange, decide_route
 
 COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
 INPUT_REQUIRED_STATE: str = "TASK_STATE_INPUT_REQUIRED"
-
-# Receives one progress step as metadata: ``step`` is ``routing``, ``sent``, or ``received``.
-StepCallback = Callable[[dict[str, str]], Awaitable[None]]
 
 
 async def ignore_step(_step: dict[str, str]) -> None:

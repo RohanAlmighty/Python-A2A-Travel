@@ -16,7 +16,7 @@ Initialize `data/bookings.db` with synthetic travelers, airports, flights, booki
 uv run python -B -m travel_a2a.bookings.db --reset
 ```
 
-Run `--reset` again after updating the code. It rebuilds the bookings tables, so an older database without the `request_id` column is replaced.
+The servers and the CLI also seed the database on first use. `--reset` deletes every booking and change you have made, so run it only when you want to start over.
 
 ## 3. Run the Bookings Agent CLI
 
@@ -103,7 +103,7 @@ The top match should be `SUP-1002`, the refund for an airline-cancelled flight.
 
 ## 7. Run the Support Agent CLI
 
-Describe a problem. The agent searches past cases, proposes a resolution, and records a validated credit or refund when applicable:
+Describe a problem. The agent searches past cases, proposes a resolution, and records a validated credit or refund when applicable. Start the Travel & Bookings server first (`9001`), because booking lookups go to it over A2A:
 
 ```bash
 uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
@@ -111,7 +111,7 @@ uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "M
 
 ## 8. Run the Support A2A Server
 
-Start the server on port `9002`:
+Start the server on port `9002`. Keep the Bookings server from section 5 running, because booking lookups go to it:
 
 ```bash
 uv run python -B -m travel_a2a.support.server

@@ -17,7 +17,7 @@ Handles flight search, existing bookings lookup, and booking, changing, and canc
 | Tool | Description |
 | --- | --- |
 | `search_flights` | Search flights with available seats between two airports or cities. |
-| `list_my_bookings` | List the current traveler's active bookings. Cancelled ones are included only when the traveler asks for them. |
+| `list_my_bookings` | List the current traveler's active bookings with prices. Cancelled ones are included only when the traveler asks for them. |
 | `book_flight` | Reserve a seat after the traveler confirms. Pauses with `interrupt()` and resumes with `Command(resume=...)`. |
 | `cancel_booking` | Cancel a booking and release its seat after the traveler confirms. |
 | `modify_booking` | Move a booking to another flight after the traveler confirms. Keeps the booking reference. |
@@ -59,6 +59,8 @@ Each A2A `contextId` is the conversation thread. A booking waiting for confirmat
 | Waiting for yes or no | `TASK_STATE_INPUT_REQUIRED` |
 | Reply ready | `TASK_STATE_COMPLETED` |
 | Missing `traveler_email` | `TASK_STATE_FAILED` |
+
+When the agent lists bookings, the reply also carries the rows as an A2A data part (`{"bookings": [...]}`), so another agent can read exact prices without parsing the text. The [Support Agent](support.md) uses this.
 
 Tasks are held in memory, so they are lost on restart. Paused confirmations are kept in the checkpoint database, so they can still be resumed by their context ID.
 

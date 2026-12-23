@@ -31,7 +31,7 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 
 ## 📡 Delegation
 
-- The Host sends one `SendMessageRequest` over the `HTTP+JSON` binding, with streaming off, and waits for the final task.
+- The Host sends one `SendMessageRequest` over the `HTTP+JSON` binding and waits for the final task. It streams when the specialist's card supports it, so it can pass on `hop_sent` and `hop_received` steps. Support streams; Bookings does not.
 - The traveler email goes in request metadata as `traveler_email`, the same key the specialists read.
 - The specialist's reply passes through unchanged. The Host does not rewrite it, so amounts and booking references stay exact.
 - The specialist's A2A task state is returned with the reply.
@@ -101,9 +101,9 @@ Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A
 
 - **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
 - **Chat:** ask a question and answer confirmations with the Yes and No buttons.
-- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
-- **Agent details:** select a circle to see its Agent Card: address, protocol, skills, and a link to the raw JSON. The model comes from `models.json`, because Agent Cards do not list models. **You** shows the signed-in traveler. Cards are read when the Host starts.
-- **Steps:** each step with its model and the time it took. Hidden until the first message. Models come from `models.json` when the server starts; the agents do not report them.
+- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The same goes for the line between Support and Bookings, which shows while Support asks Bookings for booking details. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
+- **Agent details:** select a circle to see its Agent Card: address, protocol, framework, model, skills, and a link to the raw JSON. The model comes from `models.json` and the framework is set in `web/app.js`, because Agent Cards list neither. **You** shows the signed-in traveler. Cards are read when the Host starts.
+- **Steps:** each step with its model and the time it took. A call from Support to Bookings is indented under the Support step. Hidden until the first message. Models come from `models.json` when the server starts; the agents do not report them.
 
 A switch changes between the light and dark themes. The first visit follows the system setting, and the choice is saved in the browser.
 
@@ -115,10 +115,10 @@ None. Conversations and tasks are kept in memory and are lost when the server re
 
 ## ⚠️ Current Limits
 
-- One specialist per question. A question that needs both agents is routed to the best single skill.
+- The Host picks one specialist per question. Support can look up bookings itself, but any other question that needs both agents goes to the best single skill.
 - Follow-ups are routed with the last exchange only, and each specialist sees only its own part of the conversation. A follow-up that mixes both agents, such as "refund that booking", may need the details again.
 - The traveler email is trusted as sent. There is no login, so run the server locally only.
-- The web UI shows what the Host sees. Tool calls inside a specialist are not shown.
+- The web UI shows calls between agents. Other tool calls inside a specialist are not shown.
 - The sign-in screen lists the two seeded travelers, which are set in `web/app.js`.
 
 ## 🛠️ Commands

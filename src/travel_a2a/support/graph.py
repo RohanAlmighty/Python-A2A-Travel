@@ -22,7 +22,6 @@ def build_graph(
     traveler_email: str,
     checkpointer: BaseCheckpointSaver | None = None,
     support_engine: Engine | None = None,
-    bookings_url: str | None = None,
     on_hop: HopCallback | None = None,
 ):
     """Build and compile the Support agent graph (model -> tools -> model loop).
@@ -30,14 +29,12 @@ def build_graph(
     :param traveler_email: Email address of the traveler the agent is serving.
     :param checkpointer: Optional checkpoint saver for multi-turn state.
     :param support_engine: Optional engine for ``support.db``. Defaults to the support database.
-    :param bookings_url: Optional URL of the Travel & Bookings A2A server.
     :param on_hop: Optional callback notified around A2A calls to the Bookings Agent.
     :return: Compiled LangGraph runnable. Invoke with ``{"messages": [...]}``.
     """
     tools = make_tools(
         support_engine or get_engine(),
         traveler_email,
-        bookings_url=bookings_url,
         on_hop=on_hop,
     )
     model = create_chat_model().bind_tools(tools)

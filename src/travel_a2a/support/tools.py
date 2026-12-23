@@ -2,12 +2,11 @@
 
 import asyncio
 import json
-import os
 import re
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 import httpx
 from a2a.client.card_resolver import A2ACardResolver
@@ -17,18 +16,15 @@ from sqlalchemy import Engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from travel_a2a.host.delegate import send_to_agent
+from travel_a2a.host.delegate import AgentReply, send_to_agent
 from travel_a2a.support.db import SupportAction, SupportCase, search_cases
 
-DEFAULT_BOOKINGS_URL: str = "http://127.0.0.1:9001"
-BOOKINGS_URL_ENV: str = "BOOKINGS_AGENT_URL"
+BOOKINGS_URL: str = "http://127.0.0.1:9001"
 BOOKINGS_LOOKUP_PROMPT: str = (
-    "List all of my bookings, including cancelled ones, with booking reference, "
-    "flight number, route, departure date, status, and price in USD (for example $650)."
+    "List all of my bookings, including cancelled ones, with their prices."
 )
-DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(
-    r"\$(\d[\d,]*)|\b(\d[\d,]*)\s*USD\b", re.IGNORECASE
-)
+COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
+DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(r"\$(\d+)")
 
 # Called with (step, target_agent_name, skill_id) around an A2A hop to another specialist.
 HopCallback = Callable[[str, str, str], None]
@@ -46,49 +42,50 @@ def case_resolution(session: Session, case_ref: str) -> str | None:
     )
 
 
-def _extract_amounts(text: str) -> set[int]:
-    """Extract whole-dollar amounts such as ``$650`` or ``650 USD`` from text.
-
-    :param text: Resolution or bookings reply text.
-    :return: Set of whole-dollar amounts found.
-    """
-    amounts: set[int] = set()
-    for dollar, usd in DOLLAR_AMOUNT_PATTERN.findall(text):
-        raw = (dollar or usd).replace(",", "")
-        if raw.isdigit():
-            amounts.add(int(raw))
-    return amounts
-
-
-def allowed_amounts(resolution: str, bookings_text: str) -> set[int]:
-    """Collect the dollar amounts a credit or refund may use.
-
-    An amount is allowed if it appears as a price in the traveler's bookings reply from
-    the Travel & Bookings Agent, or as a dollar amount in the matched case's resolution.
+def case_amounts(resolution: str) -> set[int]:
+    """Collect the whole-dollar amounts written in a case resolution, such as ``$200``.
 
     :param resolution: Resolution text of the matched case.
-    :param bookings_text: Reply text from the Travel & Bookings Agent (may be empty).
-    :return: Set of allowed whole-dollar amounts.
+    :return: Set of whole-dollar amounts found.
     """
-    return _extract_amounts(resolution) | _extract_amounts(bookings_text)
+    return {int(value) for value in DOLLAR_AMOUNT_PATTERN.findall(resolution)}
+
+
+def _booking_rows(reply: AgentReply) -> list[dict[str, Any]]:
+    """Read the booking rows attached to a Bookings reply.
+
+    Only the attached data is used. The reply text is written by a model, so its prices are not trusted.
+
+    :param reply: Reply from the Travel & Bookings Agent.
+    :return: Booking rows with whole-dollar prices. Empty list if the traveler has none.
+    :raises ValueError: If the lookup did not complete or has no booking data.
+    """
+    if reply.state == COMPLETED_STATE:
+        for data in reply.data:
+            if isinstance(data, dict) and "bookings" in data:
+                # A2A data parts carry every number as a float.
+                return [
+                    {**row, "price_usd": int(row["price_usd"])}
+                    for row in data["bookings"]
+                ]
+    raise ValueError("The Travel & Bookings Agent did not return booking details.")
 
 
 async def _fetch_bookings_async(
     traveler_email: str,
-    bookings_url: str,
     on_hop: HopCallback | None = None,
-) -> str:
+) -> list[dict[str, Any]]:
     """Fetch the traveler's bookings from the Travel & Bookings Agent over A2A.
 
     :param traveler_email: Traveler email forwarded in A2A request metadata.
-    :param bookings_url: Base URL of the Travel & Bookings A2A server.
     :param on_hop: Optional callback notified before and after the A2A call.
-    :return: Reply text from the Travel & Bookings Agent.
+    :return: Booking rows, including cancelled bookings.
+    :raises ValueError: If the reply has no booking data.
     :raises a2a.client.errors.A2AError: If the agent card or message call fails.
     :raises httpx.HTTPError: If the Bookings server cannot be reached.
     """
     async with httpx.AsyncClient(timeout=30.0) as http_client:
-        card = await A2ACardResolver(http_client, bookings_url).get_agent_card()
+        card = await A2ACardResolver(http_client, BOOKINGS_URL).get_agent_card()
     if on_hop is not None:
         on_hop("hop_sent", card.name, "list_my_bookings")
     try:
@@ -101,23 +98,20 @@ async def _fetch_bookings_async(
     finally:
         if on_hop is not None:
             on_hop("hop_received", card.name, "list_my_bookings")
-    return reply.text
+    return _booking_rows(reply)
 
 
 def fetch_bookings_over_a2a(
     traveler_email: str,
-    bookings_url: str | None = None,
     on_hop: HopCallback | None = None,
-) -> str:
+) -> list[dict[str, Any]]:
     """Synchronously fetch the traveler's bookings from the Bookings Agent over A2A.
 
     :param traveler_email: Traveler email forwarded in A2A request metadata.
-    :param bookings_url: Base URL of the Bookings A2A server. Defaults to ``BOOKINGS_AGENT_URL`` or port 9001.
     :param on_hop: Optional callback notified before and after the A2A call.
-    :return: Reply text from the Travel & Bookings Agent.
+    :return: Booking rows, including cancelled bookings.
     """
-    url = bookings_url or os.environ.get(BOOKINGS_URL_ENV, DEFAULT_BOOKINGS_URL)
-    return asyncio.run(_fetch_bookings_async(traveler_email, url, on_hop=on_hop))
+    return asyncio.run(_fetch_bookings_async(traveler_email, on_hop=on_hop))
 
 
 def find_action_for_case(
@@ -221,7 +215,6 @@ def record_action(
 def make_tools(
     support_engine: Engine,
     traveler_email: str,
-    bookings_url: str | None = None,
     on_hop: HopCallback | None = None,
 ) -> list[BaseTool]:
     """Build the Support Agent's tools bound to the support database and one traveler.
@@ -231,27 +224,28 @@ def make_tools(
 
     :param support_engine: SQLAlchemy engine for ``support.db``.
     :param traveler_email: Email address of the traveler the agent is serving.
-    :param bookings_url: Optional URL of the Travel & Bookings A2A server.
     :param on_hop: Optional callback notified around the A2A call to Bookings.
     :return: The ``search_past_cases``, ``list_my_bookings``, ``issue_credit``, and ``issue_refund`` tools.
     """
     # Cache the Bookings reply for this request so listing and validating a refund make one A2A hop.
-    cached_bookings_text: str | None = None
+    cached_bookings: list[dict[str, Any]] | None = None
 
-    def _get_bookings_text() -> tuple[str | None, str | None]:
-        """Return ``(bookings_text, error_message)`` from the Bookings Agent over A2A."""
-        nonlocal cached_bookings_text
-        if cached_bookings_text is not None:
-            return cached_bookings_text, None
-        try:
-            cached_bookings_text = fetch_bookings_over_a2a(
-                traveler_email, bookings_url=bookings_url, on_hop=on_hop
-            )
-            return cached_bookings_text, None
-        except (A2AError, httpx.HTTPError, OSError):
-            return None, (
-                "Could not reach the Travel & Bookings Agent to verify your bookings."
-            )
+    def _get_bookings() -> tuple[list[dict[str, Any]], str | None]:
+        """Fetch the traveler's bookings over A2A, or reuse the ones already fetched.
+
+        :return: Booking rows and an error message, or None if the lookup worked.
+        """
+        nonlocal cached_bookings
+        if cached_bookings is None:
+            try:
+                cached_bookings = fetch_bookings_over_a2a(traveler_email, on_hop=on_hop)
+            except ValueError as error:
+                return [], str(error)
+            except (A2AError, httpx.HTTPError, OSError):
+                return [], (
+                    "Could not reach the Travel & Bookings Agent to verify your bookings."
+                )
+        return cached_bookings, None
 
     @tool("search_past_cases")
     def search_past_cases_tool(query: str) -> str:
@@ -282,10 +276,10 @@ def make_tools(
 
         :return: JSON object with the bookings details or an error message if Bookings is unavailable.
         """
-        bookings_text, error = _get_bookings_text()
+        bookings, error = _get_bookings()
         if error is not None:
             return json.dumps({"status": "error", "message": error})
-        return json.dumps({"status": "ok", "bookings": bookings_text})
+        return json.dumps({"status": "ok", "bookings": bookings})
 
     def _record_support_action(
         action_type: str,
@@ -334,11 +328,11 @@ def make_tools(
                 }
             )
 
-        if amount_usd not in _extract_amounts(resolution):
-            bookings_text, error = _get_bookings_text()
+        if amount_usd not in case_amounts(resolution):
+            bookings, error = _get_bookings()
             if error is not None:
                 return json.dumps({"status": "error", "message": error})
-            if amount_usd not in allowed_amounts(resolution, bookings_text or ""):
+            if amount_usd not in {row["price_usd"] for row in bookings}:
                 return json.dumps(
                     {
                         "status": "error",

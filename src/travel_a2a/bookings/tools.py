@@ -115,7 +115,7 @@ def search_flights(
 def list_bookings(
     session: Session, traveler_email: str, include_cancelled: bool = False
 ) -> list[dict[str, object]]:
-    """List a traveler's bookings, with flight details.
+    """List a traveler's bookings, with flight details and prices.
 
     :param session: Open SQLAlchemy session.
     :param traveler_email: Email address identifying the traveler.
@@ -143,6 +143,7 @@ def list_bookings(
             "departure_date": flight.departure_date,
             "departure_time": flight.departure_time,
             "arrival_time": flight.arrival_time,
+            "price_usd": flight.price_usd,
         }
         for booking, flight in session.execute(stmt).all()
     ]
@@ -502,7 +503,7 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
 
     @tool("list_my_bookings")
     def list_my_bookings_tool(include_cancelled: bool = False) -> str:
-        """List the current traveler's active bookings with flight details.
+        """List the current traveler's active bookings with flight details and prices.
 
         :param include_cancelled: Set to true only when the traveler asks about cancelled or past bookings.
         :return: JSON list of the traveler's bookings (empty list if none).

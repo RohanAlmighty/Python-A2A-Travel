@@ -4,7 +4,6 @@ import argparse
 
 from langchain_core.messages import HumanMessage
 
-from travel_a2a.bookings.db import init_and_seed as init_bookings
 from travel_a2a.support.db import init_and_seed as init_support
 from travel_a2a.support.graph import build_graph
 
@@ -39,7 +38,6 @@ def main() -> None:
         raise SystemExit("Problem description cannot be empty.")
 
     init_support()
-    init_bookings()
     graph = build_graph(args.traveler)
     result = graph.invoke({"messages": [HumanMessage(content=question)]})
     print(result["messages"][-1].text)

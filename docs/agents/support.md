@@ -21,11 +21,13 @@ Resolves travel support issues by searching past resolved cases by meaning using
 | Tool | Description |
 | --- | --- |
 | `search_past_cases` | Find the closest resolved cases to the traveler's problem. |
-| `list_my_bookings` | List the traveler's bookings from `bookings.db`, with the price paid for each. |
+| `list_my_bookings` | Ask the Travel & Bookings Agent over A2A (`9001`) for the traveler's bookings, with the price paid for each. Read-only, and the result is reused within a request. |
 | `issue_credit` | Validate and record a travel credit. |
 | `issue_refund` | Validate and record a refund. |
 
 The traveler is fixed when the agent is built, so the model cannot act for another traveler.
+
+Support never reads `bookings.db` directly. Booking lookups go to the Travel & Bookings Agent over A2A, with the traveler's email in the request metadata. Bookings attaches the booking rows to its reply as a data part, and Support checks amounts against those rows, never against prices in the reply text. The Bookings server has to be running for `list_my_bookings`, and for any refund or credit that needs a booking price. If it cannot be reached, Support says so and records nothing. The `Support → Bookings` hop is one-way and read-only, so Bookings never calls Support.
 
 ## 💸 Credits and Refunds
 
@@ -41,11 +43,13 @@ Ask about a problem:
 uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Tokyo was cancelled, I want my money back"
 ```
 
+The CLI also needs the Travel & Bookings server (`9001`) running for booking lookups.
+
 The system prompt is in `src/travel_a2a/support/prompts/system.md`. It is filled with today's date and the traveler's email for each run.
 
 ## 🔌 A2A Server
 
-Run the server (ensures both `support.db` and `bookings.db` are ready on startup):
+Run the server (ensures `support.db` is ready on startup). Start the Travel & Bookings server first, or use `run_all`, so booking lookups work:
 
 ```bash
 uv run python -B -m travel_a2a.support.server
