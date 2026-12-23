@@ -10,7 +10,9 @@ from a2a.types.a2a_pb2 import Message, TaskState
 from langchain_core.messages import HumanMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
+from travel_a2a.support.agent_card import AGENT_NAME
 from travel_a2a.support.graph import build_graph
+from travel_a2a.support.tools import HopCallback
 
 TRAVELER_METADATA_KEY: str = "traveler_email"
 
@@ -63,11 +65,33 @@ class SupportExecutor(AgentExecutor):
             return
 
         await updater.update_status(TaskState.TASK_STATE_WORKING)
+        loop = asyncio.get_running_loop()
+
+        def publish_hop(step: str, target_agent: str, skill: str) -> None:
+            """Stream a specialist-to-specialist hop update from the worker thread.
+
+            :param step: ``hop_sent`` or ``hop_received``.
+            :param target_agent: Name of the specialist being called.
+            :param skill: Skill requested on the target specialist.
+            :return: None.
+            """
+            metadata = {
+                "step": step,
+                "from_agent": AGENT_NAME,
+                "agent": target_agent,
+                "skill": skill,
+            }
+            asyncio.run_coroutine_threadsafe(
+                updater.update_status(TaskState.TASK_STATE_WORKING, metadata=metadata),
+                loop,
+            ).result()
+
         text = await asyncio.to_thread(
             self._run_graph,
             traveler_email,
             context.context_id,
             context.get_user_input(),
+            publish_hop,
         )
         await updater.update_status(
             TaskState.TASK_STATE_COMPLETED, message=_reply(text, context)
@@ -83,15 +107,24 @@ class SupportExecutor(AgentExecutor):
         updater = TaskUpdater(event_queue, context.task_id, context.context_id)
         await updater.update_status(TaskState.TASK_STATE_CANCELED)
 
-    def _run_graph(self, traveler_email: str, thread_id: str, user_text: str) -> str:
+    def _run_graph(
+        self,
+        traveler_email: str,
+        thread_id: str,
+        user_text: str,
+        on_hop: HopCallback | None = None,
+    ) -> str:
         """Run the Support graph for one message. Blocking, so it runs in a worker thread.
 
         :param traveler_email: Traveler the agent serves for this request.
         :param thread_id: Conversation thread, taken from the A2A context ID.
         :param user_text: Text of the incoming message.
+        :param on_hop: Optional callback notified around A2A calls to the Bookings Agent.
         :return: Final reply text from the agent.
         """
-        graph = build_graph(traveler_email, checkpointer=self._checkpointer)
+        graph = build_graph(
+            traveler_email, checkpointer=self._checkpointer, on_hop=on_hop
+        )
         config = {"configurable": {"thread_id": thread_id}}
         if graph.get_state(config).next:
             # An earlier message failed partway. Finish it first, so no tool call is left unanswered.

@@ -101,6 +101,7 @@ function drawMap() {
   const places = agentNames.map((_, i) => [(400 * (i + 0.5)) / agentNames.length, 315]);
   addEdge("user", user, host);
   agentNames.forEach((name, i) => addEdge(name, host, places[i]));
+  if (places.length >= 2) addEdge("hop", places[0], places[1]);
   svg("text", { class: "map-protocol", x: 200, y: 262 }, $("map")).textContent = "A2A 1.0";
   addNode("user", "You", "user", user, true);
   addNode("host", "Host", "host", host, true);
@@ -119,7 +120,21 @@ function setEdge(key, state = "") {
   edges.get(key)?.setAttribute("class", `edge ${key === "user" ? "session" : ""} ${state}`);
 }
 
+// Lines fade out after a delay, so a returning dot can finish travelling along them first.
+const edgeTimers = new Map();
+
+function setEdgeLater(key, delay = 650) {
+  clearTimeout(edgeTimers.get(key));
+  edgeTimers.set(key, setTimeout(() => setEdge(key), delay));
+}
+
+function hopBackwards(fromAgent, toAgent) {
+  return agentNames.indexOf(fromAgent) > agentNames.indexOf(toAgent);
+}
+
 function resetMap() {
+  edgeTimers.forEach((timer) => clearTimeout(timer));
+  edgeTimers.clear();
   nodes.forEach((_, key) => setNode(key));
   edges.forEach((_, key) => setEdge(key));
   setNode("user", "current");
@@ -266,7 +281,7 @@ function addStep(label, state = "", model = "") {
   }
   $("steps").append(item);
   item.scrollIntoView({ block: "nearest" });
-  if (state === "current") currentStep = { item, start: performance.now() };
+  if (state.split(" ").includes("current")) currentStep = { item, start: performance.now() };
 }
 
 /* ---------- Chat ---------- */
@@ -374,7 +389,7 @@ function newId() {
   return crypto.randomUUID();
 }
 
-function showProgress({ step, agent, skill }) {
+function showProgress({ step, agent, skill, from_agent: fromAgent }) {
   if (step === "routing") {
     showThinking("Routing…");
     setNode("user");
@@ -388,6 +403,21 @@ function showProgress({ step, agent, skill }) {
     setEdge(agent, "active");
     travel(agent);
     addStep(`${shortLabel(agent)}: ${skill.replaceAll("_", " ")}`, "current", agentModels(agent));
+  } else if (step === "hop_sent") {
+    showThinking(`${shortLabel(fromAgent)} is asking ${shortLabel(agent)}…`);
+    setNode(fromAgent, "", "Waiting for reply");
+    setNode(agent, "current working", "Working");
+    setEdge("hop", "active");
+    travel("hop", hopBackwards(fromAgent, agent));
+    addStep(`${shortLabel(fromAgent)} → ${shortLabel(agent)}: ${skill.replaceAll("_", " ")}`, "current sub", agentModels(agent));
+  } else if (step === "hop_received") {
+    showThinking(`${shortLabel(fromAgent)} is working…`);
+    setNode(agent, "done", "Done");
+    setNode(fromAgent, "current working", "Working");
+    setEdge("hop", "returning");
+    travel("hop", !hopBackwards(fromAgent, agent));
+    setEdgeLater("hop");
+    finishStep();
   } else if (step === "received") {
     showThinking("Returning reply…");
     setNode("host", "current", "Returning reply");
@@ -455,7 +485,9 @@ async function send(text) {
       if (event.task) conversation.taskId = event.task.id;
       if (!update) continue;
       if (update.metadata?.step) {
-        agent = update.metadata.agent ?? agent;
+        if (update.metadata.step === "sent" || update.metadata.step === "received") {
+          agent = update.metadata.agent ?? agent;
+        }
         showProgress(update.metadata);
         if (update.metadata.step === "received") returnedAt = performance.now();
       } else if (update.status.message) {

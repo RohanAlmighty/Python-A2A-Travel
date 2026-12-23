@@ -1,5 +1,6 @@
 """Send a traveler message to a specialist agent over A2A and read back its reply."""
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 import httpx
@@ -12,11 +13,14 @@ from a2a.types.a2a_pb2 import (
     Task,
     TaskState,
 )
+from google.protobuf.json_format import MessageToDict
 from google.protobuf.struct_pb2 import Struct
 
 TRAVELER_METADATA_KEY: str = "traveler_email"
 PROTOCOL_BINDING: str = "HTTP+JSON"
 REQUEST_TIMEOUT_SECONDS: float = 120.0
+
+StepCallback = Callable[[dict[str, str]], Awaitable[None]]
 
 
 @dataclass(frozen=True)
@@ -50,14 +54,19 @@ async def send_to_agent(
     traveler_email: str,
     context_id: str,
     task_id: str | None = None,
+    on_step: StepCallback | None = None,
 ) -> AgentReply:
     """Send one user message to a specialist and wait for its final task state.
+
+    When ``on_step`` is provided and the specialist advertises streaming, status updates that
+    carry a ``step`` metadata field (such as a specialist-to-specialist hop) are forwarded.
 
     :param card: Agent Card of the specialist to call.
     :param message: Traveler question, forwarded unchanged.
     :param traveler_email: Traveler the specialist serves. Sent as request metadata.
     :param context_id: Conversation ID, shared with the specialist so it keeps its history.
     :param task_id: Paused task this message answers, or ``None`` to start a new task.
+    :param on_step: Optional callback for nested progress steps streamed by the specialist.
     :return: The agent's reply text, final task state, and task ID.
     :raises a2a.client.A2AError: If the agent cannot be reached or returns an error.
     """
@@ -69,9 +78,10 @@ async def send_to_agent(
         ),
         metadata=metadata,
     )
+    use_stream = bool(on_step and card.capabilities.streaming)
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS) as http_client:
         config = ClientConfig(
-            streaming=False,
+            streaming=use_stream,
             httpx_client=http_client,
             supported_protocol_bindings=[PROTOCOL_BINDING],
         )
@@ -84,6 +94,18 @@ async def send_to_agent(
                 state = response.task.status.state
                 reply_task_id = response.task.id
                 text = _task_text(response.task) or text
+            elif response.HasField("status_update"):
+                update = response.status_update
+                state = update.status.state
+                reply_task_id = update.task_id or reply_task_id
+                if update.status.HasField("message"):
+                    text = (
+                        "\n".join(get_text_parts(update.status.message.parts)) or text
+                    )
+                if on_step and update.HasField("metadata"):
+                    step_meta = MessageToDict(update.metadata)
+                    if "step" in step_meta:
+                        await on_step(step_meta)
             elif response.HasField("message"):
                 text = "\n".join(get_text_parts(response.message.parts))
     return AgentReply(text=text, state=TaskState.Name(state), task_id=reply_task_id)

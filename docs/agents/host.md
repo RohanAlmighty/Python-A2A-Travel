@@ -89,6 +89,8 @@ To answer a confirmation, send the next message with the `contextId` and `taskId
 | --- | --- | --- |
 | `routing` | The Host is choosing a skill. Skipped when a specialist is waiting for a reply. | None |
 | `sent` | The message was sent to a specialist. | `agent`, `skill` |
+| `hop_sent` | A specialist called another specialist over A2A (one hop). | `from_agent`, `agent`, `skill` |
+| `hop_received` | The called specialist replied to the first specialist. | `from_agent`, `agent`, `skill` |
 | `received` | The specialist replied. | `agent`, `skill` |
 
 The last update carries the reply and the final task state.

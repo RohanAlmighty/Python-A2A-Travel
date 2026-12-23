@@ -167,6 +167,7 @@ class HostAgent:
                 traveler_email,
                 conversation.specialist_context_id,
                 task_id=pending.task_id if pending else None,
+                on_step=on_step,
             )
         except A2AError:
             if pending is not None:

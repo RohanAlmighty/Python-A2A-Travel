@@ -12,7 +12,6 @@ from a2a.server.routes import create_agent_card_routes, create_rest_routes
 from a2a.server.tasks.inmemory_task_store import InMemoryTaskStore
 from starlette.applications import Starlette
 
-from travel_a2a.bookings.db import init_and_seed as init_bookings
 from travel_a2a.checkpointing import open_checkpointer
 from travel_a2a.config import db_path
 from travel_a2a.support.agent_card import build_agent_card
@@ -56,12 +55,11 @@ def build_app(url: str, checkpoints_path: Path) -> Starlette:
 
 
 def main() -> None:
-    """Ensure both databases are ready and start the Support A2A server on port 9002.
+    """Ensure the support database is ready and start the Support A2A server on port 9002.
 
     :return: None.
     """
     init_support()
-    init_bookings()
     url = f"http://{SUPPORT_HOST}:{SUPPORT_PORT}"
     app = build_app(url, db_path(CHECKPOINTS_FILENAME))
     uvicorn.run(app, host=SUPPORT_HOST, port=SUPPORT_PORT)

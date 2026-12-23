@@ -1,19 +1,37 @@
-"""LangChain tools for the Support Agent: past-case search, the traveler's bookings, and validated credits and refunds."""
+"""LangChain tools for the Support Agent: past-case search, A2A bookings lookup, and validated credits and refunds."""
 
+import asyncio
 import json
+import os
 import re
+import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
+import httpx
+from a2a.client.card_resolver import A2ACardResolver
+from a2a.client.errors import A2AError
 from langchain_core.tools import BaseTool, InjectedToolCallId, tool
 from sqlalchemy import Engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from travel_a2a.bookings.db import Booking, Flight, Traveler
+from travel_a2a.host.delegate import send_to_agent
 from travel_a2a.support.db import SupportAction, SupportCase, search_cases
 
-DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(r"\$(\d+)")
+DEFAULT_BOOKINGS_URL: str = "http://127.0.0.1:9001"
+BOOKINGS_URL_ENV: str = "BOOKINGS_AGENT_URL"
+BOOKINGS_LOOKUP_PROMPT: str = (
+    "List all of my bookings, including cancelled ones, with booking reference, "
+    "flight number, route, departure date, status, and price in USD (for example $650)."
+)
+DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(
+    r"\$(\d[\d,]*)|\b(\d[\d,]*)\s*USD\b", re.IGNORECASE
+)
+
+# Called with (step, target_agent_name, skill_id) around an A2A hop to another specialist.
+HopCallback = Callable[[str, str, str], None]
 
 
 def case_resolution(session: Session, case_ref: str) -> str | None:
@@ -28,48 +46,78 @@ def case_resolution(session: Session, case_ref: str) -> str | None:
     )
 
 
-def traveler_bookings(session: Session, traveler_email: str) -> list[dict[str, object]]:
-    """List a traveler's bookings with the price paid for each flight.
+def _extract_amounts(text: str) -> set[int]:
+    """Extract whole-dollar amounts such as ``$650`` or ``650 USD`` from text.
 
-    :param session: Open SQLAlchemy session on ``bookings.db``.
-    :param traveler_email: Email address identifying the traveler.
-    :return: Bookings ordered by departure date. Empty list if the traveler is unknown.
+    :param text: Resolution or bookings reply text.
+    :return: Set of whole-dollar amounts found.
     """
-    stmt = (
-        select(Booking, Flight)
-        .join(Flight, Booking.flight_id == Flight.id)
-        .join(Traveler, Booking.traveler_id == Traveler.id)
-        .where(Traveler.email == traveler_email)
-        .order_by(Flight.departure_date, Flight.departure_time)
-    )
-    return [
-        {
-            "booking_ref": booking.booking_ref,
-            "status": booking.status,
-            "flight_number": flight.flight_number,
-            "airline": flight.airline,
-            "origin": flight.origin,
-            "destination": flight.destination,
-            "departure_date": flight.departure_date,
-            "price_usd": flight.price_usd,
-        }
-        for booking, flight in session.execute(stmt).all()
-    ]
+    amounts: set[int] = set()
+    for dollar, usd in DOLLAR_AMOUNT_PATTERN.findall(text):
+        raw = (dollar or usd).replace(",", "")
+        if raw.isdigit():
+            amounts.add(int(raw))
+    return amounts
 
 
-def allowed_amounts(resolution: str, bookings: list[dict[str, object]]) -> set[int]:
+def allowed_amounts(resolution: str, bookings_text: str) -> set[int]:
     """Collect the dollar amounts a credit or refund may use.
 
-    An amount is allowed if it is the price of one of the traveler's bookings, or a dollar amount
-    written in the matched case's resolution.
+    An amount is allowed if it appears as a price in the traveler's bookings reply from
+    the Travel & Bookings Agent, or as a dollar amount in the matched case's resolution.
 
     :param resolution: Resolution text of the matched case.
-    :param bookings: Rows from ``traveler_bookings``.
+    :param bookings_text: Reply text from the Travel & Bookings Agent (may be empty).
     :return: Set of allowed whole-dollar amounts.
     """
-    amounts = {int(row["price_usd"]) for row in bookings}  # type: ignore[call-overload]
-    amounts.update(int(value) for value in DOLLAR_AMOUNT_PATTERN.findall(resolution))
-    return amounts
+    return _extract_amounts(resolution) | _extract_amounts(bookings_text)
+
+
+async def _fetch_bookings_async(
+    traveler_email: str,
+    bookings_url: str,
+    on_hop: HopCallback | None = None,
+) -> str:
+    """Fetch the traveler's bookings from the Travel & Bookings Agent over A2A.
+
+    :param traveler_email: Traveler email forwarded in A2A request metadata.
+    :param bookings_url: Base URL of the Travel & Bookings A2A server.
+    :param on_hop: Optional callback notified before and after the A2A call.
+    :return: Reply text from the Travel & Bookings Agent.
+    :raises a2a.client.errors.A2AError: If the agent card or message call fails.
+    :raises httpx.HTTPError: If the Bookings server cannot be reached.
+    """
+    async with httpx.AsyncClient(timeout=30.0) as http_client:
+        card = await A2ACardResolver(http_client, bookings_url).get_agent_card()
+    if on_hop is not None:
+        on_hop("hop_sent", card.name, "list_my_bookings")
+    try:
+        reply = await send_to_agent(
+            card,
+            BOOKINGS_LOOKUP_PROMPT,
+            traveler_email,
+            context_id=str(uuid.uuid4()),
+        )
+    finally:
+        if on_hop is not None:
+            on_hop("hop_received", card.name, "list_my_bookings")
+    return reply.text
+
+
+def fetch_bookings_over_a2a(
+    traveler_email: str,
+    bookings_url: str | None = None,
+    on_hop: HopCallback | None = None,
+) -> str:
+    """Synchronously fetch the traveler's bookings from the Bookings Agent over A2A.
+
+    :param traveler_email: Traveler email forwarded in A2A request metadata.
+    :param bookings_url: Base URL of the Bookings A2A server. Defaults to ``BOOKINGS_AGENT_URL`` or port 9001.
+    :param on_hop: Optional callback notified before and after the A2A call.
+    :return: Reply text from the Travel & Bookings Agent.
+    """
+    url = bookings_url or os.environ.get(BOOKINGS_URL_ENV, DEFAULT_BOOKINGS_URL)
+    return asyncio.run(_fetch_bookings_async(traveler_email, url, on_hop=on_hop))
 
 
 def find_action_for_case(
@@ -171,17 +219,39 @@ def record_action(
 
 
 def make_tools(
-    support_engine: Engine, bookings_engine: Engine, traveler_email: str
+    support_engine: Engine,
+    traveler_email: str,
+    bookings_url: str | None = None,
+    on_hop: HopCallback | None = None,
 ) -> list[BaseTool]:
-    """Build the Support Agent's tools bound to two database engines and one traveler.
+    """Build the Support Agent's tools bound to the support database and one traveler.
 
     The traveler is fixed here rather than chosen by the model, so the model cannot act for another traveler.
+    Booking details are fetched from the Travel & Bookings Agent over A2A (read-only, one hop).
 
     :param support_engine: SQLAlchemy engine for ``support.db``.
-    :param bookings_engine: SQLAlchemy engine for ``bookings.db`` (read-only use).
     :param traveler_email: Email address of the traveler the agent is serving.
+    :param bookings_url: Optional URL of the Travel & Bookings A2A server.
+    :param on_hop: Optional callback notified around the A2A call to Bookings.
     :return: The ``search_past_cases``, ``list_my_bookings``, ``issue_credit``, and ``issue_refund`` tools.
     """
+    # Cache the Bookings reply for this request so listing and validating a refund make one A2A hop.
+    cached_bookings_text: str | None = None
+
+    def _get_bookings_text() -> tuple[str | None, str | None]:
+        """Return ``(bookings_text, error_message)`` from the Bookings Agent over A2A."""
+        nonlocal cached_bookings_text
+        if cached_bookings_text is not None:
+            return cached_bookings_text, None
+        try:
+            cached_bookings_text = fetch_bookings_over_a2a(
+                traveler_email, bookings_url=bookings_url, on_hop=on_hop
+            )
+            return cached_bookings_text, None
+        except (A2AError, httpx.HTTPError, OSError):
+            return None, (
+                "Could not reach the Travel & Bookings Agent to verify your bookings."
+            )
 
     @tool("search_past_cases")
     def search_past_cases_tool(query: str) -> str:
@@ -208,13 +278,14 @@ def make_tools(
 
     @tool("list_my_bookings")
     def list_my_bookings_tool() -> str:
-        """List the current traveler's bookings, with flight numbers and prices paid.
+        """Ask the Travel & Bookings Agent for the current traveler's bookings, flight numbers, and prices paid.
 
-        :return: JSON list of the traveler's bookings (empty list if none).
+        :return: JSON object with the bookings details or an error message if Bookings is unavailable.
         """
-        with Session(bookings_engine) as session:
-            rows = traveler_bookings(session, traveler_email)
-        return json.dumps(rows)
+        bookings_text, error = _get_bookings_text()
+        if error is not None:
+            return json.dumps({"status": "error", "message": error})
+        return json.dumps({"status": "ok", "bookings": bookings_text})
 
     def _record_support_action(
         action_type: str,
@@ -263,18 +334,20 @@ def make_tools(
                 }
             )
 
-        with Session(bookings_engine) as session:
-            bookings = traveler_bookings(session, traveler_email)
-        if amount_usd not in allowed_amounts(resolution, bookings):
-            return json.dumps(
-                {
-                    "status": "error",
-                    "message": (
-                        "amount_usd must equal a price from the traveler's bookings (list_my_bookings) "
-                        "or a dollar amount stated in the matched case. Use one of those."
-                    ),
-                }
-            )
+        if amount_usd not in _extract_amounts(resolution):
+            bookings_text, error = _get_bookings_text()
+            if error is not None:
+                return json.dumps({"status": "error", "message": error})
+            if amount_usd not in allowed_amounts(resolution, bookings_text or ""):
+                return json.dumps(
+                    {
+                        "status": "error",
+                        "message": (
+                            "amount_usd must equal a price from the traveler's bookings (list_my_bookings) "
+                            "or a dollar amount stated in the matched case. Use one of those."
+                        ),
+                    }
+                )
 
         action = record_action(
             support_engine,
