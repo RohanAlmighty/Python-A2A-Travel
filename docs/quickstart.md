@@ -202,14 +202,14 @@ Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Choose 
 | `sqlite` (default) | Local files in `data/` |
 | `postgres` | One Postgres database, set in `DATABASE_URL` |
 
-To use Supabase:
+To use Postgres (with `pgvector` available):
 
-1. Create a project, open **Connect**, and copy the **Session pooler** URL (port `5432`). The transaction pooler (port `6543`) does not work here.
+1. Use a direct or **session pooler** connection URL (port `5432`). Transaction poolers (port `6543`) do not work here because they drop session settings.
 2. Set both values in `.env`. Percent-encode special characters in the password, for example `@` as `%40`:
 
    ```bash
    DB_BACKEND=postgres
-   DATABASE_URL=postgresql://postgres.<PROJECT_REF>:<PASSWORD>@<POOLER_HOST>:5432/postgres
+   DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:5432/<DATABASE>
    ```
 
 3. Start the app as usual. The first start creates the `bookings` and `support` schemas and loads the synthetic data.

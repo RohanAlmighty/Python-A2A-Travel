@@ -1,4 +1,4 @@
-"""Database backend switch: local SQLite files, or one hosted Postgres database such as Supabase.
+"""Database backend switch: local SQLite files, or one hosted Postgres database.
 
 ``DB_BACKEND`` picks the backend. There is no fallback: a wrong or incomplete setting stops startup.
 """
@@ -12,7 +12,7 @@ from sqlalchemy import URL, Engine, create_engine, event, make_url
 
 SQLITE: str = "sqlite"
 POSTGRES: str = "postgres"
-# Supabase installs extensions such as pgvector in this schema.
+# Dedicated schema for extensions such as pgvector.
 EXTENSIONS_SCHEMA: str = "extensions"
 TRANSACTION_POOLER_PORT: int = 6543
 LOCAL_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1"})
@@ -36,7 +36,7 @@ def postgres_url() -> URL:
     """Read ``DATABASE_URL``, and require an encrypted connection unless the server is local.
 
     :return: Connection URL with the plain ``postgresql`` scheme.
-    :raises ValueError: If ``DATABASE_URL`` is missing or uses Supabase's transaction pooler.
+    :raises ValueError: If ``DATABASE_URL`` is missing or uses a transaction pooler (port 6543).
     """
     value = os.getenv("DATABASE_URL", "").strip()
     if not value:
@@ -68,7 +68,7 @@ def connect_args() -> dict[str, Any]:
 def use_schema(connection: Connection[Any], schema: str) -> None:
     """Create an agent's schema if needed and make it the default for one connection.
 
-    ``public`` is left out on purpose: Supabase exposes it through its web API.
+    ``public`` is left out on purpose so agent tables stay isolated in their own schemas.
 
     :param connection: Newly opened psycopg connection.
     :param schema: Schema name set in code, never user input.

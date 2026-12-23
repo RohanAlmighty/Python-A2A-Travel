@@ -30,7 +30,7 @@ uv sync
 uv run python -B -m travel_a2a.run_all
 ```
 
-This starts all three servers and seeds the databases on the first run. Data is stored in local SQLite files by default. To use a hosted database such as Supabase, see [Choose the Database](docs/quickstart.md#12-choose-the-database). Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) to chat, and press `Ctrl+C` to stop everything.
+This starts all three servers and seeds the databases on the first run. Data is stored in local SQLite files by default. To use a hosted Postgres database, see [Choose the Database](docs/quickstart.md#12-choose-the-database). Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) to chat, and press `Ctrl+C` to stop everything.
 
 ## 📚 Documentation
 

@@ -15,6 +15,6 @@ Status of each capability. Items are checked off after they are tested end to en
 - [x] **Cancel and modify bookings**: cancel a booking or move it to another flight after a yes/no confirmation, with seats updated in the same transaction and safe retries.
 - [x] **Follow-up questions**: route short follow-ups using the last exchange, and keep conversation history in the support agent.
 - [x] **Agent-to-agent calls**: let one specialist agent ask another for help over A2A, limited to one hop, starting with the support agent requesting booking details from the bookings agent.
-- [ ] **Hosted database**: keep data, vectors (`pgvector`), and checkpoints in one Supabase Postgres database, with `DB_BACKEND` to switch between it and local SQLite. Built and tested on a local Postgres. Still to check on Supabase.
-- [ ] **Render deployment**: run all three agents in one Render web service backed by the hosted database, with only the Host reachable from outside.
+- [x] **Hosted database**: keep data, vectors (`pgvector`), and checkpoints in one hosted Postgres database, with `DB_BACKEND` to switch between it and local SQLite.
+- [ ] **Cloud deployment**: run all three agents in one hosted web service backed by the hosted database, with only the Host reachable from outside.
 - [ ] **Polish**: final documentation review, end-to-end run order, and cleanup.
