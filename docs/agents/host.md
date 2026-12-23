@@ -56,7 +56,7 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `agent_card.py` | Host Agent Card and skill. |
 | `executor.py` | A2A executor that maps Host answers to task states. |
 | `server.py` | A2A REST server and web page on port `8000`. |
-| `web_page.py` | Serves the page with the discovered agents and configured models filled in. |
+| `web_page.py` | Serves the page with the Agent Cards and configured models filled in. |
 | `web/` | Page markup, styles, and script. No framework or build step. |
 
 ## 💬 Agent CLI
@@ -99,7 +99,8 @@ Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A
 
 - **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
 - **Chat:** ask a question and answer confirmations with the Yes and No buttons.
-- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
+- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
+- **Agent details:** select a circle to see its Agent Card: address, protocol, skills, and a link to the raw JSON. The model comes from `models.json`, because Agent Cards do not list models. **You** shows the signed-in traveler. Cards are read when the Host starts.
 - **Steps:** each step with its model and the time it took. Hidden until the first message. Models come from `models.json` when the server starts; the agents do not report them.
 
 A switch changes between the light and dark themes. The first visit follows the system setting, and the choice is saved in the browser.

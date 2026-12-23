@@ -40,7 +40,8 @@
   </section>
   <main id="workspace" hidden>
     <section class="diagram" aria-label="Agent activity">
-      <svg id="map" viewBox="0 0 400 395" role="img" aria-label="Map of the traveler, Host, and specialist agents"></svg>
+      <svg id="map" viewBox="0 0 400 395" role="group" aria-label="Map of the traveler, Host, and specialist agents"></svg>
+      <div id="card" popover role="dialog" aria-labelledby="card-title" tabindex="-1"></div>
     </section>
     <section class="progress" aria-label="Steps">
       <h2>Steps</h2>
@@ -56,8 +57,12 @@
       </form>
     </section>
   </main>
-  <footer>Powered by <strong>Google Gemini</strong> · Built with <span class="heart" aria-label="love">♥</span> by <strong>RohanAlmighty</strong></footer>
-  <script type="application/json" id="agents">__AGENTS_JSON__</script>
+  <footer>
+    <span>Powered by <strong>Google Gemini</strong></span>
+    <span class="dot" aria-hidden="true">·</span>
+    <span>Built with <span class="heart" role="img" aria-label="love">♥</span> by <strong>RohanAlmighty</strong></span>
+  </footer>
+  <script type="application/json" id="cards">__CARDS_JSON__</script>
   <script type="application/json" id="models">__MODELS_JSON__</script>
   <script type="module" src="/static/app.js"></script>
 </body>

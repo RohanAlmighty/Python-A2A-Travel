@@ -10,6 +10,7 @@ from a2a.server.request_handlers.default_request_handler_v2 import (
 )
 from a2a.server.routes import create_agent_card_routes, create_rest_routes
 from a2a.server.tasks.inmemory_task_store import InMemoryTaskStore
+from a2a.types.a2a_pb2 import AgentCard
 from starlette.applications import Starlette
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
@@ -26,12 +27,12 @@ HOST_PORT: int = 8000
 WEB_DIR: Path = Path(__file__).with_name("web")
 
 
-def build_app(url: str, host: HostAgent, agent_names: list[str]) -> Starlette:
+def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starlette:
     """Build the ASGI app with the web page, the A2A REST routes, and the Host Agent Card.
 
     :param url: Base URL advertised in the Agent Card.
     :param host: Host Agent that answers the messages.
-    :param agent_names: Names of the discovered specialists, shown on the web page.
+    :param agent_cards: Agent Cards of the discovered specialists, shown on the web page.
     :return: Starlette application to run with uvicorn.
     """
     card = build_agent_card(url)
@@ -42,7 +43,7 @@ def build_app(url: str, host: HostAgent, agent_names: list[str]) -> Starlette:
     )
     # The REST routes must come last: they include a `/{tenant}` mount that would shadow the others.
     routes = [
-        create_page_route(WEB_DIR / "index.html", agent_names),
+        create_page_route(WEB_DIR / "index.html", card, agent_cards),
         Mount("/static", StaticFiles(directory=WEB_DIR)),
         *create_agent_card_routes(card),
         *create_rest_routes(handler),
@@ -63,8 +64,9 @@ def main() -> None:
             f"Start the Bookings and Support servers first. {error}"
         ) from error
     host = HostAgent(routes, create_decision_client())
-    agent_names = list(dict.fromkeys(route.card.name for route in routes.values()))
-    app = build_app(f"http://{HOST_HOST}:{HOST_PORT}", host, agent_names)
+    # Each skill has its own route, so the same card appears once per skill.
+    cards = {route.card.name: route.card for route in routes.values()}
+    app = build_app(f"http://{HOST_HOST}:{HOST_PORT}", host, list(cards.values()))
     uvicorn.run(app, host=HOST_HOST, port=HOST_PORT)
 
 

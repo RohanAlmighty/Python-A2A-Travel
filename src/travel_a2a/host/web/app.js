@@ -30,7 +30,8 @@ const ICONS = {
 };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const $ = (id) => document.getElementById(id);
-const agentNames = JSON.parse($("agents").textContent);
+const cards = JSON.parse($("cards").textContent); // { host, agents } as A2A Agent Cards.
+const agentNames = cards.agents.map((card) => card.name);
 const models = JSON.parse($("models").textContent);
 
 /* ---------- Agent map ---------- */
@@ -53,7 +54,19 @@ function addEdge(key, [x1, y1], [x2, y2]) {
 
 // Labels sit below a node, or beside it when a line leaves from its bottom edge.
 function addNode(key, label, icon, [x, y], beside = false) {
-  const group = svg("g", { class: "node", transform: `translate(${x} ${y})` }, $("map"));
+  const group = svg("g", {
+    class: "node", transform: `translate(${x} ${y})`,
+    tabindex: 0, role: "button", "aria-label": `${label} details`, "aria-haspopup": "dialog", "aria-expanded": "false",
+  }, $("map"));
+  // An outside press closes the card before the click arrives, so remember what was open.
+  let wasOpen = false;
+  group.onpointerdown = () => { wasOpen = openCardKey === key; };
+  group.onclick = () => { if (wasOpen) $("card").hidePopover(); else openCard(key); };
+  group.onkeydown = (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    openCard(key);
+  };
   svg("circle", { class: "halo", r: 38 }, group);
   svg("circle", { class: "ring", r: 28 }, group);
   svg("circle", { class: "ring", r: 28 }, group);
@@ -88,6 +101,7 @@ function drawMap() {
   const places = agentNames.map((_, i) => [(400 * (i + 0.5)) / agentNames.length, 315]);
   addEdge("user", user, host);
   agentNames.forEach((name, i) => addEdge(name, host, places[i]));
+  svg("text", { class: "map-protocol", x: 200, y: 262 }, $("map")).textContent = "A2A 1.0";
   addNode("user", "You", "user", user, true);
   addNode("host", "Host", "host", host, true);
   agentNames.forEach((name, i) => addNode(name, shortLabel(name), agentIcon(name), places[i]));
@@ -101,7 +115,8 @@ function setNode(key, state = "", status = "") {
 }
 
 function setEdge(key, state = "") {
-  edges.get(key)?.setAttribute("class", `edge ${state}`);
+  // The traveler stays connected to the Host. Agent lines only show while a request uses them.
+  edges.get(key)?.setAttribute("class", `edge ${key === "user" ? "session" : ""} ${state}`);
 }
 
 function resetMap() {
@@ -127,6 +142,100 @@ function travel(key, backwards = false) {
     else spark.remove();
   });
 }
+
+/* ---------- Agent cards ---------- */
+
+let openCardKey = null;
+
+function make(tag, className, text = "") {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+// What the card shows for a node: the signed-in traveler, or an Agent Card.
+function cardDetails(key) {
+  if (key === "user") {
+    return { title: user.name, about: "Signed-in demo traveler.", facts: [["Email", user.email]], skills: [] };
+  }
+  const card = key === "host" ? cards.host : cards.agents.find(({ name }) => name === key);
+  const { url, protocolBinding, protocolVersion } = card.supportedInterfaces[0];
+  return {
+    title: card.name,
+    about: card.description,
+    facts: [
+      ["Address", url],
+      ["Protocol", `A2A ${protocolVersion}, ${protocolBinding}`],
+      ...(key === "host" ? [] : [["Framework", "LangGraph"]]),
+      ["Streaming", card.capabilities?.streaming ? "Yes" : "No"],
+      ["Version", card.version],
+      // From models.json, because Agent Cards do not list models.
+      ["Model", key === "host" ? models.routing : agentModels(key)],
+    ],
+    skills: card.skills ?? [],
+    source: `${url.replace(/\/$/, "")}/.well-known/agent-card.json`,
+  };
+}
+
+function fillCard(key) {
+  const { title, about, facts, skills, source } = cardDetails(key);
+  const heading = make("h2", "", title);
+  heading.id = "card-title";
+  const list = make("dl", "");
+  for (const [term, value] of facts) list.append(make("dt", "", term), make("dd", "", value));
+  $("card").replaceChildren(heading, make("p", "about", about), list);
+  if (skills.length) {
+    const items = make("ul", "");
+    for (const skill of skills) {
+      const item = make("li", "");
+      item.append(make("strong", "", skill.name), make("p", "", skill.description));
+      items.append(item);
+    }
+    $("card").append(make("h3", "", "Skills"), items);
+  }
+  if (source) {
+    const link = make("a", "", "View Agent Card JSON");
+    link.href = source;
+    link.target = "_blank";
+    link.rel = "noopener";
+    $("card").append(link);
+  }
+}
+
+// Place the card beside its node, or below it on narrow screens, and grow it from the node.
+function placeCard(group) {
+  const card = $("card");
+  const area = group.getBoundingClientRect();
+  const disc = group.querySelector(".disc").getBoundingClientRect();
+  const [x, y] = [disc.left + disc.width / 2, disc.top + disc.height / 2];
+  const [width, height] = [card.offsetWidth, card.offsetHeight];
+  const fitsBeside = area.right + 14 + width <= innerWidth - 12;
+  const clamp = (value, size, limit) => Math.max(12, Math.min(value, limit - size - 12));
+  const left = clamp(fitsBeside ? area.right + 14 : x - width / 2, width, innerWidth);
+  const top = clamp(fitsBeside ? y - height / 2 : area.bottom + 10, height, innerHeight);
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+  card.style.transformOrigin = `${x - left}px ${y - top}px`;
+}
+
+function openCard(key) {
+  $("card").hidePopover();
+  fillCard(key);
+  $("card").showPopover();
+  $("card").scrollTop = 0;
+  placeCard(nodes.get(key).group);
+  openCardKey = key;
+  nodes.get(key).group.setAttribute("aria-expanded", "true");
+  $("card").focus({ preventScroll: true });
+}
+
+$("card").addEventListener("beforetoggle", (event) => {
+  if (event.newState !== "closed") return;
+  nodes.get(openCardKey)?.group.setAttribute("aria-expanded", "false");
+  openCardKey = null;
+});
+for (const type of ["resize", "scroll"]) addEventListener(type, () => $("card").hidePopover());
 
 /* ---------- Steps ---------- */
 
@@ -283,7 +392,7 @@ function showProgress({ step, agent, skill }) {
     showThinking("Returning reply…");
     setNode("host", "current", "Returning reply");
     setNode(agent, "done", "Done");
-    setEdge(agent);
+    setEdge(agent, "returning");
     travel(agent, true);
     finishStep();
   }
@@ -294,8 +403,8 @@ function showResult(state, text, agent, conversation, wasWaiting) {
   const failed = state !== "TASK_STATE_COMPLETED" && !waiting;
   finishStep();
   setNode("host");
-  setEdge("user");
   if (!failed) travel("user", true);
+  setEdge("user");
   if (waiting) {
     setNode(agent, "waiting", "Waiting for you");
     setEdge(agent, "waiting");
@@ -309,6 +418,7 @@ function showResult(state, text, agent, conversation, wasWaiting) {
     addStep("Request failed", "failed");
   } else {
     if (!agent) setNode("host", "done", "Answered");
+    else setEdge(agent);
     setNode("user", "current", "Your turn");
     addStep("Reply delivered");
   }
