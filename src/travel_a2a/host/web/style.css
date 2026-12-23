@@ -17,6 +17,7 @@
   --red: #ff6b7d;
   --spark: #fff;
   --aurora: .5;
+  --flow: linear-gradient(to bottom right, #8570ff, #2f9fe0, #c05ff0, #8570ff, #2f9fe0, #c05ff0, #8570ff);
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -37,6 +38,7 @@
   --red: #d93850;
   --spark: #0a93b5;
   --aurora: .35;
+  --flow: linear-gradient(to bottom right, #6552e8, #0a93b5, #a63fd0, #6552e8, #0a93b5, #a63fd0, #6552e8);
 }
 [hidden] { display: none !important; }
 * { box-sizing: border-box; margin: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -60,7 +62,14 @@ button { cursor: pointer; }
 
 header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; }
 h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
-.logo { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--violet), var(--cyan), var(--violet)); animation: spin 9s linear infinite; }
+/* One moving gradient shared by the logo and the greeting. It holds the colors twice, and 75% moves it by exactly one set,
+   so the loop has no jump and the edge of the gradient never comes into view. */
+.logo, .welcome h2 span { background: var(--flow) 0 0 / 300% 300%; animation: gradient-shift 3s linear infinite; }
+@keyframes gradient-shift { to { background-position: 75% 75%; } }
+.logo { display: grid; place-items: center; width: 28px; height: 28px; flex: none; overflow: hidden; border-radius: 50%; }
+.logo svg { width: 62%; fill: #fff; animation: fly 3s cubic-bezier(.1, .85, .9, .15) infinite; }
+/* Lower left to upper right: fast in, slow through the middle, fast out. The circle clips the plane at both ends. */
+@keyframes fly { from { transform: translate(-92%, 92%); } to { transform: translate(92%, -92%); } }
 .controls { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .controls button, .chip {
   padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px;
@@ -81,7 +90,7 @@ h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight
 /* Sign-in */
 #login { flex: 1; display: grid; place-items: center; padding: 24px; }
 .login-card { width: min(380px, 100%); padding: 36px 32px; text-align: center; animation: rise .5s ease-out; }
-.logo.large { display: block; width: 52px; height: 52px; margin: 0 auto 18px; }
+.logo.large { width: 72px; height: 72px; margin: 0 auto 18px; box-shadow: 0 0 32px color-mix(in srgb, var(--violet) 45%, transparent); }
 .login-card h2 { font-size: 24px; font-weight: 600; }
 .login-card p { margin: 4px 0 22px; color: var(--muted); }
 #users { display: grid; gap: 10px; }
@@ -90,7 +99,6 @@ h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight
   border-radius: 14px; background: var(--control); transition: border-color .2s, background .2s, transform .2s;
 }
 #users button:hover { border-color: var(--violet); background: var(--control-hover); transform: translateY(-2px); }
-@keyframes spin { to { transform: rotate(1turn); } }
 .controls button:hover, .chip:hover { border-color: var(--violet); background: var(--control-hover); }
 
 main {
@@ -111,7 +119,7 @@ main.idle .progress { opacity: 0; }
 /* Scales down on phones so every greeting fits on one line and the content below does not jump. */
 .welcome h2 { font-size: min(27px, 6vw); font-weight: 600; }
 /* The gradient is on the animated text itself; on the heading it would not paint while the text moves. */
-.welcome h2 span { display: inline-block; background: linear-gradient(90deg, var(--text), var(--violet), var(--cyan)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.welcome h2 span { display: inline-block; background-clip: text; -webkit-background-clip: text; color: transparent; }
 .welcome p { color: var(--muted); margin: 6px 0 20px; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .msg { max-width: 82%; animation: rise .35s ease-out; }
