@@ -19,8 +19,9 @@ HOST_MODULE: str = "travel_a2a.host.server"
 CARD_PATH: str = "/.well-known/agent-card.json"
 # Addresses that listen on every interface can be reached through 127.0.0.1 from this machine.
 WILDCARD_HOSTS: frozenset[str] = frozenset({"", "0.0.0.0", "::"})
-# The first start also embeds the support cases, which needs several Gemini calls.
-READY_TIMEOUT_SECONDS: float = 60.0
+# Imports alone can take over a minute on a small shared CPU, and the first start also embeds the
+# support cases. A server that crashes is still reported at once.
+READY_TIMEOUT_SECONDS: float = 300.0
 
 
 def _start(module: str) -> subprocess.Popen[bytes]:
