@@ -474,6 +474,7 @@ async function send(text) {
   if (!text.trim() || conversation.busy) return;
   const wasWaiting = conversation.waiting;
   conversation.busy = true;
+  $("workspace").classList.add("busy");
   $("composer").lastElementChild.disabled = true;
   document.querySelector(".welcome")?.remove();
   $("workspace").classList.remove("idle");
@@ -518,6 +519,7 @@ async function send(text) {
   showResult(result.state, result.text, agent, conversation, wasWaiting);
   if (result.state !== "TASK_STATE_INPUT_REQUIRED") conversation.taskId = null;
   conversation.busy = false;
+  $("workspace").classList.remove("busy");
   $("composer").lastElementChild.disabled = false;
   $("input").focus();
 }
@@ -550,6 +552,7 @@ function startChat() {
   chat = { contextId: newId(), taskId: null, waiting: false, busy: false, abort: new AbortController() };
   currentStep = null;
   $("workspace").classList.add("idle");
+  $("workspace").classList.remove("busy");
   resetMap();
   $("steps").replaceChildren();
   $("composer").lastElementChild.disabled = false;
