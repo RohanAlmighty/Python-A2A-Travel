@@ -1,4 +1,4 @@
-"""Command-line runner for the Travel & Bookings Agent (search, list, and book, change, or cancel with confirmation)."""
+"""Command-line runner for the Bookings Agent (search, list, and book, change, or cancel with confirmation)."""
 
 import argparse
 import uuid
@@ -17,9 +17,7 @@ def main() -> None:
     :return: None.
     :raises SystemExit: If there is nothing to ask or resume.
     """
-    parser = argparse.ArgumentParser(
-        description="Ask the Travel & Bookings Agent a question."
-    )
+    parser = argparse.ArgumentParser(description="Ask the Bookings Agent a question.")
     parser.add_argument(
         "question",
         nargs="?",

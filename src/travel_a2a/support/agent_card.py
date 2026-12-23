@@ -45,7 +45,7 @@ def build_agent_card(url: str) -> AgentCard:
             AgentSkill(
                 id="issue_refund",
                 name="Issue refund",
-                description="Record a validated refund for a cancelled flight or duplicate charge.",
+                description="Handle any request for a refund or money back, even when the traveler gives no reason yet. Covers cancelled flights, duplicate charges, and non-refundable fares.",
                 tags=["support", "refund", "cancellation"],
                 examples=["My flight to Tokyo was cancelled, I want my money back"],
             ),

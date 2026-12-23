@@ -70,7 +70,7 @@ def _booking_rows(reply: AgentReply) -> list[dict[str, Any]]:
 
     Only the attached data is used. The reply text is written by a model, so its prices are not trusted.
 
-    :param reply: Reply from the Travel & Bookings Agent.
+    :param reply: Reply from the Bookings Agent.
     :return: Booking rows with whole-dollar prices. Empty list if the traveler has none.
     :raises ValueError: If the lookup did not complete or has no booking data.
     """
@@ -82,14 +82,14 @@ def _booking_rows(reply: AgentReply) -> list[dict[str, Any]]:
                     {**row, "price_usd": int(row["price_usd"])}
                     for row in data["bookings"]
                 ]
-    raise ValueError("The Travel & Bookings Agent did not return booking details.")
+    raise ValueError("The Bookings Agent did not return booking details.")
 
 
 async def _fetch_bookings_async(
     traveler_email: str,
     on_hop: HopCallback | None = None,
 ) -> list[dict[str, Any]]:
-    """Fetch the traveler's bookings from the Travel & Bookings Agent over A2A.
+    """Fetch the traveler's bookings from the Bookings Agent over A2A.
 
     :param traveler_email: Traveler email forwarded in A2A request metadata.
     :param on_hop: Optional callback notified before and after the A2A call.
@@ -238,7 +238,7 @@ def make_tools(
     """Build the Support Agent's tools bound to the support database and one traveler.
 
     The traveler is fixed here rather than chosen by the model, so the model cannot act for another traveler.
-    Booking details are fetched from the Travel & Bookings Agent over A2A (read-only, one hop).
+    Booking details are fetched from the Bookings Agent over A2A (read-only, one hop).
 
     :param support_engine: SQLAlchemy engine for the support database.
     :param traveler_email: Email address of the traveler the agent is serving.
@@ -261,7 +261,7 @@ def make_tools(
                 return [], str(error)
             except (A2AError, httpx.HTTPError, OSError):
                 return [], (
-                    "Could not reach the Travel & Bookings Agent to verify your bookings."
+                    "Could not reach the Bookings Agent to verify your bookings."
                 )
         return cached_bookings, None
 
@@ -291,7 +291,7 @@ def make_tools(
 
     @tool("list_my_bookings")
     def list_my_bookings_tool() -> str:
-        """Ask the Travel & Bookings Agent for the current traveler's bookings, flight numbers, and prices paid.
+        """Ask the Bookings Agent for the current traveler's bookings, flight numbers, and prices paid.
 
         :return: JSON object with the bookings details or an error message if Bookings is unavailable.
         """

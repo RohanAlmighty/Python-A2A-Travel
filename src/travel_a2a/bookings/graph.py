@@ -1,4 +1,4 @@
-"""LangGraph agent for the Travel & Bookings Agent (search, list, and book, change, or cancel with confirmation)."""
+"""LangGraph agent for the Bookings Agent (search, list, and book, change, or cancel with confirmation)."""
 
 from datetime import date
 from pathlib import Path

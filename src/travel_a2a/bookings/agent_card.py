@@ -1,8 +1,8 @@
-"""Agent Card that describes the Travel & Bookings Agent for A2A discovery."""
+"""Agent Card that describes the Bookings Agent for A2A discovery."""
 
 from a2a.types.a2a_pb2 import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 
-AGENT_NAME: str = "Travel & Bookings Agent"
+AGENT_NAME: str = "Bookings Agent"
 PROTOCOL_BINDING: str = "HTTP+JSON"
 PROTOCOL_VERSION: str = "1.0"
 

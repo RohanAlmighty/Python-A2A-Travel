@@ -105,7 +105,7 @@ The top match should be `SUP-1002`, the refund for an airline-cancelled flight.
 
 ## 7. Run the Support Agent CLI
 
-Describe a problem. The agent searches past cases, proposes a resolution, and records a validated credit or refund when applicable. Start the Travel & Bookings server first (`9001`), because booking lookups go to it over A2A:
+Describe a problem. The agent searches past cases, proposes a resolution, and records a validated credit or refund when applicable. Start the Bookings server first (`9001`), because booking lookups go to it over A2A:
 
 ```bash
 uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Singapore was cancelled, I want my money back"

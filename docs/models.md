@@ -11,7 +11,7 @@ All models come from Google Gemini. Model IDs are set in `src/travel_a2a/models.
 ## 💬 Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)
 
 - **What it does:** A fast, low-cost multimodal generative model designed for high-throughput agentic workflows, tool calling, and structured outputs.
-- **Why & where it's used:** Powers tool-argument generation and final user-facing replies in the Travel & Bookings and Support agents, where low latency and reliable function calling matter most. The Host passes specialist replies through unchanged, so it does not use this model.
+- **Why & where it's used:** Powers tool-argument generation and final user-facing replies in the Bookings and Support agents, where low latency and reliable function calling matter most. The Host passes specialist replies through unchanged, so it does not use this model.
 - **Key specs:** 1,048,576 input token limit, 65,536 output token limit; supports function calling, structured outputs, and thinking.
 - **Official docs:** [Gemini 3.5 Flash-Lite — Google AI Studio](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
 

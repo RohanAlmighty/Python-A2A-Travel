@@ -1,4 +1,4 @@
-"""Serve the Travel & Bookings Agent over A2A (REST binding) on port 9001."""
+"""Serve the Bookings Agent over A2A (REST binding) on port 9001."""
 
 from collections.abc import AsyncIterator
 from contextlib import ExitStack, asynccontextmanager

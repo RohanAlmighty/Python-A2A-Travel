@@ -6,7 +6,7 @@ Modules are added as each capability is built. See [Roadmap](roadmap.md) for sta
 Python-A2A-Travel/
 ├── docs/
 │   ├── agents/
-│   │   ├── bookings.md            # 🛫 Travel & Bookings Agent guide
+│   │   ├── bookings.md            # 🛫 Bookings Agent guide
 │   │   ├── support.md             # 🛟 Support Agent guide
 │   │   └── host.md                # 🧭 Host Agent guide
 │   ├── roadmap.md                 # 🗺️ Capability status and next steps
@@ -22,7 +22,7 @@ Python-A2A-Travel/
 │       ├── database.py            # 🔀 SQLite or Postgres switch and shared Postgres connections
 │       ├── checkpointing.py       # 💾 Shared LangGraph checkpoint store (SQLite or Postgres)
 │       ├── run_all.py             # 🚀 Start Bookings, Support, and Host servers in one process (Ctrl+C stops all)
-│       ├── bookings/              # 🛫 Travel & Bookings Agent (port 9001)
+│       ├── bookings/              # 🛫 Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader
 │       │   ├── seed_data.json     # 🌱 Synthetic travelers, flights, and bookings
 │       │   ├── tools.py           # 🧰 search_flights, list_my_bookings, book_flight, cancel_booking, modify_booking

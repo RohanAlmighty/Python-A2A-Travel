@@ -8,7 +8,7 @@ from a2a.client import A2ACardResolver
 from a2a.types.a2a_pb2 import AgentCard
 
 DEFAULT_AGENT_URLS: tuple[str, ...] = (
-    "http://127.0.0.1:9001",  # Travel & Bookings Agent
+    "http://127.0.0.1:9001",  # Bookings Agent
     "http://127.0.0.1:9002",  # Support Agent
 )
 DISCOVERY_TIMEOUT_SECONDS: float = 10.0

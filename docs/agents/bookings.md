@@ -1,4 +1,4 @@
-# 🛫 Travel & Bookings Agent
+# 🛫 Bookings Agent
 
 Handles flight search, existing bookings lookup, and booking, changing, and cancelling flights, backed by SQLite or Postgres (SQLAlchemy).
 

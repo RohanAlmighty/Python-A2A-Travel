@@ -6,7 +6,7 @@ Routes traveler questions to specialist agents discovered through their A2A Agen
 
 ## 🎯 Responsibilities
 
-- Discover the Travel & Bookings (`9001`) and Support (`9002`) Agent Cards over A2A.
+- Discover the Bookings (`9001`) and Support (`9002`) Agent Cards over A2A.
 - Route each question with one Gemini Decision 2 `choice` question over the discovered skills, plus `other`.
 - Send the question to the chosen specialist over A2A and return its reply unchanged.
 - Answer out-of-scope questions with a list of what the Host can help with. No specialist is called.
@@ -61,7 +61,7 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 
 ## 💬 Agent CLI
 
-To run everything at once, see [Quickstart](../quickstart.md#11-run-all-servers-at-once--use-the-web-ui). To run the CLI on its own, start the Travel & Bookings server (`9001`) and the Support server (`9002`) first. The Host discovers both at startup.
+To run everything at once, see [Quickstart](../quickstart.md#11-run-all-servers-at-once--use-the-web-ui). To run the CLI on its own, start the Bookings server (`9001`) and the Support server (`9002`) first. The Host discovers both at startup.
 
 ```bash
 uv run python -B -m travel_a2a.host.cli "What bookings do I have?" --traveler aarav.mehta@example.com

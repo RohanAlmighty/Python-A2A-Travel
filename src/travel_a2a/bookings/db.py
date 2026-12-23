@@ -1,4 +1,4 @@
-"""SQLAlchemy models and seed loader for the Travel & Bookings Agent."""
+"""SQLAlchemy models and seed loader for the Bookings Agent."""
 
 import argparse
 import json

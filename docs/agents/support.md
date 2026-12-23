@@ -23,20 +23,21 @@ With SQLite, the data below is in local files. With Postgres, it is all in the `
 | Tool | Description |
 | --- | --- |
 | `search_past_cases` | Find the closest resolved cases to the traveler's problem. |
-| `list_my_bookings` | Ask the Travel & Bookings Agent over A2A (`9001`) for the traveler's bookings, with the price paid for each. Read-only, and the result is reused within a request. |
+| `list_my_bookings` | Ask the Bookings Agent over A2A (`9001`) for the traveler's bookings, with the price paid for each. Read-only, and the result is reused within a request. |
 | `issue_credit` | Validate and record a travel credit. |
 | `issue_refund` | Validate and record a refund. |
 
 The traveler is fixed when the agent is built, so the model cannot act for another traveler.
 
-Support never reads the bookings data directly, even when both agents share one Postgres database. Booking lookups go to the Travel & Bookings Agent over A2A, with the traveler's email in the request metadata. Bookings attaches the booking rows to its reply as a data part, and Support checks amounts against those rows, never against prices in the reply text. The Bookings server has to be running for `list_my_bookings`, and for any refund or credit that needs a booking price. If it cannot be reached, Support says so and records nothing. The `Support → Bookings` hop is one-way and read-only, so Bookings never calls Support.
+Support never reads the bookings data directly, even when both agents share one Postgres database. Booking lookups go to the Bookings Agent over A2A, with the traveler's email in the request metadata. Bookings attaches the booking rows to its reply as a data part, and Support checks amounts against those rows, never against prices in the reply text. The Bookings server has to be running for `list_my_bookings`, and for any refund or credit that needs a booking price. If it cannot be reached, Support says so and records nothing. The `Support → Bookings` hop is one-way and read-only, so Bookings never calls Support.
 
 ## 💸 Credits and Refunds
 
+- A refund or credit request without a reason gets one fixed question asking why. No case is searched and nothing is recorded until the traveler answers.
 - An amount is accepted only if it equals a price on the traveler's bookings, or a dollar amount written in the matched case's resolution. Any other amount is rejected.
 - A recorded action is saved to `support_actions` with a `request_id` set to the tool call ID. A retried call returns the saved action instead of recording a second one.
 - A second credit or refund for the same case and traveler is refused.
-- A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of the traveler's booking minus the fee, and that booking must already be CANCELLED in the Travel & Bookings Agent. A confirmed booking is refused, so the traveler cancels it first.
+- A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of the traveler's booking minus the fee, and that booking must already be CANCELLED in the Bookings Agent. A confirmed booking is refused, so the traveler cancels it first.
 - Credits expire one year after they are issued (`expires_at`). Refunds do not expire.
 - The `cancellation_fee_usd` and `expires_at` columns are part of the schema. A database created before they were added must be reset (`--reset`).
 
@@ -48,13 +49,13 @@ Ask about a problem:
 uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Singapore was cancelled, I want my money back"
 ```
 
-The CLI also needs the Travel & Bookings server (`9001`) running for booking lookups.
+The CLI also needs the Bookings server (`9001`) running for booking lookups.
 
 The system prompt is in `src/travel_a2a/support/prompts/system.md`. It is filled with today's date and the traveler's email for each run.
 
 ## 🔌 A2A Server
 
-Run the server (ensures the support database is ready on startup). Start the Travel & Bookings server first, or use `run_all`, so booking lookups work:
+Run the server (ensures the support database is ready on startup). Start the Bookings server first, or use `run_all`, so booking lookups work:
 
 ```bash
 uv run python -B -m travel_a2a.support.server

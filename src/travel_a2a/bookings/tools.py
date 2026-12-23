@@ -1,4 +1,4 @@
-"""LangChain tools for the Travel & Bookings Agent, backed by SQLAlchemy queries."""
+"""LangChain tools for the Bookings Agent, backed by SQLAlchemy queries."""
 
 import json
 import uuid
