@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reset Demo Data · Travel Assistant</title>
+  <link rel="icon" href="data:,">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("theme")
+      ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  </script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <header>
+    <h1><a class="brand-link" href="/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path transform="rotate(45 12 12)" d="M12 1c.7 0 1.1 1.6 1.1 3.4v4.8l9.4 6.6v1.5l-9.4-3v5l2.7 2.1v1.2L12 21.6l-3.8 1v-1.2l2.7-2.1v-5l-9.4 3v-1.5l9.4-6.6V4.4C10.9 2.6 11.3 1 12 1z"/></svg></span>Travel Assistant</a></h1>
+    <div class="controls">
+      <button id="theme" class="switch" type="button" role="switch" aria-label="Dark theme">
+        <span class="knob">
+          <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <section class="utility-page" aria-labelledby="reset-title">
+    <div class="utility-card wide">
+      <div class="art-box" aria-hidden="true">
+        <svg viewBox="0 0 260 165" fill="none" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+          <!-- Wobbly ground line -->
+          <path d="M36 146c44-2 142 2 188 0" stroke="var(--line)" stroke-width="2.2"/>
+
+          <!-- Cute & awkward line-art suitcase character -->
+          <g class="art-bob">
+            <!-- Little stick legs, toes turned inward awkwardly -->
+            <path d="M78 130v14l-7 2M106 130v14l7 2" stroke="var(--text)" stroke-width="2.4"/>
+            <!-- Handle -->
+            <path d="M77 68v-8c0-4 3-7 7-7h16c4 0 7 3 7 7v8" stroke="var(--muted)" stroke-width="2.4"/>
+            <!-- Suitcase outline -->
+            <rect x="54" y="68" width="76" height="62" rx="14" stroke="var(--text)" stroke-width="2.6"/>
+            <path d="M54 82c8 0 12-4 12-14M130 82c-8 0-12-4-12-14" stroke="var(--violet)" stroke-width="2.2"/>
+            <!-- Awkward uneven wide eyes -->
+            <circle cx="80" cy="95" r="8.5" stroke="var(--text)" stroke-width="2.4"/>
+            <circle cx="105" cy="94" r="7" stroke="var(--text)" stroke-width="2.4"/>
+            <circle cx="82.5" cy="95.5" r="2.2" fill="var(--text)"/>
+            <circle cx="107" cy="94.5" r="2.2" fill="var(--text)"/>
+            <!-- Nervous eyebrows & wiggly grimace mouth -->
+            <path d="M71 83c4-2 8-3 12-1M113 82c-4-2-8-2-11 0" stroke="var(--text)" stroke-width="2.2"/>
+            <path d="M84 114c3-3 5 3 8 0s5 3 8 0" stroke="var(--text)" stroke-width="2.2"/>
+            <!-- Little blush marks -->
+            <path d="M66 105l4 2M115 105l4-2" stroke="var(--red)" stroke-width="2" opacity=".75"/>
+            <!-- Sweat drop -->
+            <path d="M44 82c0 4-3 6-5 6s-5-2-5-6c0-3 5-10 5-10s5 7 5 10z" stroke="var(--cyan)" stroke-width="2.2"/>
+            <!-- Slightly crooked hard hat -->
+            <g transform="rotate(-7 92 64)">
+              <path d="M62 64c3-16 14-24 30-24s27 8 30 24" stroke="var(--amber)" stroke-width="2.6"/>
+              <path d="M56 64h72" stroke="var(--amber)" stroke-width="2.8"/>
+              <path d="M88 41v22M96 41v22" stroke="var(--amber)" stroke-width="1.8" opacity=".7"/>
+            </g>
+            <!-- Blinking little spark lines above hat -->
+            <g class="art-beacon">
+              <path d="M88 26v-7M74 30l-5-5M102 28l5-5" stroke="var(--amber)" stroke-width="2.4"/>
+            </g>
+            <!-- Awkward stick arm hovering over the button -->
+            <path d="M130 100c14 2 22-8 34-8" stroke="var(--text)" stroke-width="2.4"/>
+            <path d="M164 92l4-3M164 92l4 3" stroke="var(--text)" stroke-width="2"/>
+          </g>
+
+          <!-- Line-art big RESET button on pedestal -->
+          <g>
+            <path d="M160 144v-22c0-4 3-7 7-7h42c4 0 7 3 7 7v22" stroke="var(--text)" stroke-width="2.5"/>
+            <path d="M168 115v-7c0-3 2-5 5-5h30c3 0 5 2 5 5v7" stroke="var(--muted)" stroke-width="2.2"/>
+            <ellipse cx="188" cy="100" rx="20" ry="8" stroke="var(--red)" stroke-width="2.8"/>
+            <path d="M178 98c4-2 10-2 14-1" stroke="var(--red)" stroke-width="1.8" opacity=".7"/>
+            <!-- Little floating warning triangle -->
+            <g class="art-beacon">
+              <path d="M188 52l15 26h-30l15-26z" stroke="var(--amber)" stroke-width="2.5"/>
+              <path d="M188 62v7" stroke="var(--amber)" stroke-width="2.4"/>
+              <circle cx="188" cy="73.5" r="1.4" fill="var(--amber)"/>
+            </g>
+          </g>
+
+          <!-- Tiny floating paper ticket -->
+          <g transform="rotate(-16 226 52)">
+            <rect x="210" y="42" width="28" height="16" rx="3" stroke="var(--violet)" stroke-width="2"/>
+            <path d="M216 48h10M216 52h6" stroke="var(--muted)" stroke-width="1.8"/>
+          </g>
+        </svg>
+      </div>
+
+      <span id="mode-badge" class="pill-badge warn">Danger zone</span>
+      <h2 id="reset-title">Reset demo data</h2>
+      <p class="utility-subtitle reset-subtitle">Enter the reset token, then choose how much to wipe and re-seed.</p>
+
+      <div class="auth-form">
+        <div class="field">
+          <label for="reset-token">Reset token</label>
+          <div class="control">
+            <input id="reset-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your reset token" aria-describedby="token-error">
+            <button id="reveal-token" class="reveal" type="button" aria-label="Show token" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/><path class="slash" pathLength="1" d="M4 4l16 16"/></svg>
+            </button>
+          </div>
+          <div class="reveal-error"><p id="token-error" class="field-error"></p></div>
+        </div>
+      </div>
+
+      <div class="reset-actions">
+        <div id="opt-data" class="reset-option">
+          <h3>Bookings and support</h3>
+          <p>Clears bookings, support cases, credits, and refunds. Keeps accounts and sign-ins.</p>
+          <button type="button" class="primary" data-path="/reset"><span class="spinner" aria-hidden="true"></span><span>Reset bookings and support</span></button>
+        </div>
+
+        <div id="opt-all" class="reset-option danger-opt">
+          <h3>Everything (including accounts)</h3>
+          <p>Also deletes every account and signs everyone out. Recreates Aarav and Maya from env passwords.</p>
+          <button type="button" class="danger-btn" data-path="/reset/all"><span class="spinner" aria-hidden="true"></span><span>Reset everything</span></button>
+        </div>
+      </div>
+
+      <p id="status-banner" class="status-banner" role="status" hidden></p>
+      <a class="secondary link-btn back-link" href="/">Back to Travel Assistant</a>
+    </div>
+  </section>
+
+  <script>
+    const themeBtn = document.getElementById("theme");
+    const syncTheme = (t) => {
+      document.documentElement.dataset.theme = t;
+      themeBtn.setAttribute("aria-checked", String(t === "dark"));
+    };
+    syncTheme(document.documentElement.dataset.theme);
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("theme", next);
+      syncTheme(next);
+    });
+
+    const isAll = location.pathname.replace(/\/+$/, "") === "/reset/all";
+    if (isAll) {
+      document.getElementById("opt-all").classList.add("featured");
+      document.getElementById("mode-badge").className = "pill-badge danger";
+      document.getElementById("mode-badge").textContent = "Full reset";
+      document.getElementById("reset-title").textContent = "Reset everything";
+    } else {
+      document.getElementById("opt-data").classList.add("featured");
+    }
+
+    const tokenInput = document.getElementById("reset-token");
+    const tokenError = document.getElementById("token-error");
+    const revealBtn = document.getElementById("reveal-token");
+    const banner = document.getElementById("status-banner");
+    const buttons = [...document.querySelectorAll("button[data-path]")];
+
+    revealBtn.addEventListener("click", () => {
+      const show = tokenInput.type === "password";
+      tokenInput.type = show ? "text" : "password";
+      revealBtn.setAttribute("aria-pressed", String(show));
+      revealBtn.setAttribute("aria-label", show ? "Hide token" : "Show token");
+    });
+
+    const setTokenError = (msg) => {
+      tokenError.textContent = msg;
+      tokenError.parentElement.classList.toggle("open", Boolean(msg));
+      tokenInput.setAttribute("aria-invalid", msg ? "true" : "false");
+    };
+    tokenInput.addEventListener("input", () => setTokenError(""));
+
+    const showBanner = (msg, kind) => {
+      banner.hidden = false;
+      banner.className = `status-banner${kind ? " " + kind : ""}`;
+      banner.textContent = msg;
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener("click", async () => {
+        const token = tokenInput.value.trim();
+        if (!token) {
+          setTokenError("Enter the reset token first.");
+          tokenInput.classList.remove("shake");
+          void tokenInput.offsetWidth;
+          tokenInput.classList.add("shake");
+          tokenInput.focus();
+          return;
+        }
+        buttons.forEach((b) => { b.disabled = true; });
+        showBanner("Resetting and re-seeding…", "");
+        try {
+          const res = await fetch(btn.dataset.path, {
+            method: "POST",
+            headers: { "X-Reset-Token": token },
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showBanner(`Error (${res.status}): ${data.message || "Reset failed."}`, "err");
+            return;
+          }
+          const accounts = data.demo_accounts === undefined
+            ? ""
+            : ` Demo accounts: ${data.demo_accounts.join(", ") || "none"}.`;
+          showBanner(`Done (${data.backend}). Accounts ${data.accounts}.${accounts}`, "ok");
+        } catch (err) {
+          showBanner(`Request failed: ${err.message}`, "err");
+        } finally {
+          buttons.forEach((b) => { b.disabled = false; });
+        }
+      });
+    }
+  </script>
+</body>
+</html>

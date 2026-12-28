@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 · Off the Map · Travel Assistant</title>
+  <link rel="icon" href="data:,">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("theme")
+      ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  </script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+  <header>
+    <h1><a class="brand-link" href="/"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path transform="rotate(45 12 12)" d="M12 1c.7 0 1.1 1.6 1.1 3.4v4.8l9.4 6.6v1.5l-9.4-3v5l2.7 2.1v1.2L12 21.6l-3.8 1v-1.2l2.7-2.1v-5l-9.4 3v-1.5l9.4-6.6V4.4C10.9 2.6 11.3 1 12 1z"/></svg></span>Travel Assistant</a></h1>
+    <div class="controls">
+      <button id="theme" class="switch" type="button" role="switch" aria-label="Dark theme">
+        <span class="knob">
+          <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <section class="utility-page" aria-labelledby="nf-title">
+    <div class="utility-card">
+      <div class="art-box" aria-hidden="true">
+        <svg viewBox="0 0 260 175" fill="none" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+          <!-- Line-art crescent moon & tiny seagulls -->
+          <path d="M216 24a12 12 0 1 0 12 16 10 10 0 0 1-12-16z" stroke="var(--amber)" stroke-width="2.3"/>
+          <path d="M44 42c5-5 10-5 14 0 4-5 10-5 14 0" stroke="var(--muted)" stroke-width="2"/>
+          <path d="M68 27c3-3 7-3 10 0 3-3 7-3 10 0" stroke="var(--muted)" stroke-width="1.8" opacity=".7"/>
+
+          <!-- Floating awkward question marks -->
+          <path d="M162 42c0-5 8-5 8 0 0 3-4 4-4 7" stroke="var(--violet)" stroke-width="2.4"/>
+          <circle cx="166" cy="54" r="1.4" fill="var(--violet)"/>
+          <path d="M179 34c0-3.5 5.5-3.5 5.5 0 0 2-2.8 2.8-2.8 4.8" stroke="var(--cyan)" stroke-width="2" opacity=".8"/>
+          <circle cx="181.7" cy="42.5" r="1.1" fill="var(--cyan)" opacity=".8"/>
+
+          <!-- Bobbing line-art boat + awkward lost sailor -->
+          <g class="art-bob">
+            <!-- Mast & wobbly sail -->
+            <path d="M122 30v82" stroke="var(--text)" stroke-width="2.6"/>
+            <path d="M122 36c26 12 36 36 34 62h-34" stroke="var(--text)" stroke-width="2.4"/>
+            <path d="M128 54c12 8 18 20 18 36" stroke="var(--violet)" stroke-width="2" stroke-dasharray="4 4"/>
+
+            <!-- Sailor body -->
+            <path d="M90 112V94c0-6 4-10 10-10h8c6 0 10 4 10 10v18" stroke="var(--text)" stroke-width="2.5"/>
+            <path d="M92 98h24M92 105h24" stroke="var(--cyan)" stroke-width="2"/>
+            <!-- Sailor head -->
+            <circle cx="104" cy="68" r="14" stroke="var(--text)" stroke-width="2.5"/>
+            <!-- Tiny crooked sailor cap -->
+            <g transform="rotate(-8 104 54)">
+              <path d="M91 56c2-9 24-9 26 0H91z" stroke="var(--violet)" stroke-width="2.4"/>
+              <path d="M93 56h22" stroke="var(--violet)" stroke-width="2.4"/>
+            </g>
+            <!-- Cute awkward squinted/confused face -->
+            <circle cx="99" cy="67" r="1.8" fill="var(--text)"/>
+            <path d="M107 65l4 2-4 2" stroke="var(--text)" stroke-width="2"/>
+            <path d="M99 75c2-2 5 2 8-1" stroke="var(--text)" stroke-width="2"/>
+            <!-- Sweat drop -->
+            <path d="M84 68c0 3-2 4.5-3.5 4.5S77 71 77 68c0-2 3.5-7 3.5-7s3.5 5 3.5 7z" stroke="var(--cyan)" stroke-width="1.8"/>
+
+            <!-- Spyglass pointed awkwardly upward -->
+            <path d="M114 70l24-9 2.5 7-24 7-2.5-5z" stroke="var(--amber)" stroke-width="2.3"/>
+            <path d="M131 64l2.5 7" stroke="var(--amber)" stroke-width="1.8"/>
+
+            <!-- Upside-down map in left hand -->
+            <g transform="rotate(-14 74 96)">
+              <rect x="58" y="84" width="26" height="20" rx="2.5" stroke="var(--amber)" stroke-width="2.2"/>
+              <path d="M64 91c4 3 7-2 10 2" stroke="var(--red)" stroke-width="1.8" stroke-dasharray="2 2"/>
+              <path d="M75 95l3.5 3.5m0-3.5l-3.5 3.5" stroke="var(--red)" stroke-width="1.8"/>
+            </g>
+
+            <!-- Line-art boat hull -->
+            <path d="M60 112h132l-14 26H74l-14-26z" stroke="var(--text)" stroke-width="2.6"/>
+            <path d="M67 120h118" stroke="var(--violet)" stroke-width="2.2"/>
+            <circle cx="126" cy="129" r="3.5" stroke="var(--amber)" stroke-width="2"/>
+          </g>
+
+          <!-- Squiggly animated waves -->
+          <g class="art-wave">
+            <path d="M22 144c15-9 30 9 45 0s30 9 45 0 30 9 45 0 30 9 45 0 22 7 30 2" stroke="var(--cyan)" stroke-width="2.8"/>
+            <path d="M36 157c15-7 30 7 45 0s30 7 45 0 30 7 45 0 30 7 45 0" stroke="var(--violet)" stroke-width="2.2" opacity=".7"/>
+          </g>
+        </svg>
+      </div>
+
+      <span class="pill-badge">Error 404</span>
+      <h2 id="nf-title">Off the map!</h2>
+      <p class="utility-subtitle">Even our best sailor couldn't find this route. Let's get you back on course.</p>
+      <a class="primary link-btn" href="/">Back to Travel Assistant</a>
+    </div>
+  </section>
+
+  <script>
+    const themeBtn = document.getElementById("theme");
+    const syncTheme = (t) => {
+      document.documentElement.dataset.theme = t;
+      themeBtn.setAttribute("aria-checked", String(t === "dark"));
+    };
+    syncTheme(document.documentElement.dataset.theme);
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      localStorage.setItem("theme", next);
+      syncTheme(next);
+    });
+  </script>
+</body>
+</html>

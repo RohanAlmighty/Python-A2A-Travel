@@ -7,7 +7,7 @@ from pathlib import Path
 from a2a.types.a2a_pb2 import AgentCard
 from google.protobuf.json_format import MessageToDict
 from starlette.requests import Request
-from starlette.responses import HTMLResponse
+from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
 from travel_a2a.config import load_model_config
@@ -20,6 +20,29 @@ MODEL_ROLES: tuple[str, ...] = ("routing", "chat", "embedding")
 def _asset_version(asset_path: Path) -> str:
     """Return a short content hash so browsers fetch updated CSS/JS after deploys."""
     return hashlib.sha256(asset_path.read_bytes()).hexdigest()[:8]
+
+
+def render_static_page(page_path: Path) -> str:
+    """Read an HTML page and append a content-hash query to ``/static/style.css``."""
+    css_v = _asset_version(page_path.with_name("style.css"))
+    return page_path.read_text(encoding="utf-8").replace(
+        "/static/style.css", f"/static/style.css?v={css_v}"
+    )
+
+
+def create_not_found_handler(page_path: Path):
+    """Build a 404 exception handler that serves the styled fallback page."""
+    html = render_static_page(page_path)
+
+    async def not_found(
+        request: Request, _exc: Exception
+    ) -> HTMLResponse | JSONResponse:
+        accept = request.headers.get("accept", "")
+        if "application/json" in accept and "text/html" not in accept:
+            return JSONResponse({"error": "Not found."}, status_code=404)
+        return HTMLResponse(html, status_code=404)
+
+    return not_found
 
 
 def create_page_route(

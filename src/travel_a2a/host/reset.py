@@ -8,6 +8,7 @@ import asyncio
 import hmac
 import logging
 import os
+from pathlib import Path
 
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
@@ -21,55 +22,11 @@ from travel_a2a.host.accounts import (
     ensure_demo_accounts,
 )
 from travel_a2a.host.agent import HostAgent
+from travel_a2a.host.web_page import render_static_page
 from travel_a2a.support.db import init_and_seed as init_support
 
 RESET_TOKEN_VARIABLE: str = "RESET_TOKEN"
-RESET_PAGE_HTML: str = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reset Demo Data</title>
-  <style>
-    body { font: 15px/1.5 system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 20px; }
-    h2 { font-size: 17px; margin: 24px 0 4px; }
-    p.note { margin: 0 0 10px; color: #555; }
-    button { font: inherit; padding: 8px 14px; border: 1px solid #888; border-radius: 8px; background: #f4f4f4; cursor: pointer; }
-    button.danger { border-color: #c00; color: #c00; }
-  </style>
-</head>
-<body>
-<h1>Reset demo data</h1>
-<p>Each button asks for the reset token, then wipes and re-seeds the data selected by <code>DB_BACKEND</code>.</p>
-<h2>Bookings and support</h2>
-<p class="note">Deletes bookings, support cases, credits and refunds. Accounts and sign-ins are kept.</p>
-<button type="button" data-path="/reset">Reset bookings and support</button>
-<h2>Everything</h2>
-<p class="note">Also deletes all accounts and signs everyone out. Aarav and Maya are recreated with the passwords in the environment.</p>
-<button type="button" class="danger" data-path="/reset/all">Reset everything</button>
-<p id="statusLine" role="status"></p>
-<p><a href="/">Back to Travel Assistant</a></p>
-<script>
-  const statusLine = document.getElementById("statusLine");
-  for (const button of document.querySelectorAll("button[data-path]")) {
-    button.addEventListener("click", async () => {
-      const token = prompt("Enter the reset token:");
-      if (!token) { statusLine.textContent = "Cancelled."; return; }
-      statusLine.textContent = "Resetting and re-seeding…";
-      try {
-        const res = await fetch(button.dataset.path, { method: "POST", headers: { "X-Reset-Token": token } });
-        const data = await res.json();
-        if (!res.ok) { statusLine.textContent = `Error (${res.status}): ${data.message}`; return; }
-        const accounts = data.demo_accounts === undefined ? "" : ` Demo accounts created: ${data.demo_accounts.join(", ") || "none"}.`;
-        statusLine.textContent = `Done (${data.backend}).${accounts}`;
-      } catch (err) {
-        statusLine.textContent = `Request failed: ${err.message}`;
-      }
-    });
-  }
-</script>
-</body>
-</html>"""
+RESET_PAGE_PATH: Path = Path(__file__).with_name("web") / "reset.html"
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +69,7 @@ def create_reset_routes(host: HostAgent) -> list[Route]:
     :return: Starlette routes for ``GET`` (token page) and ``POST`` (reset).
     """
     lock = asyncio.Lock()
+    page_html = render_static_page(RESET_PAGE_PATH)
 
     def make_handler(include_accounts: bool):
         async def reset(request: Request) -> HTMLResponse | JSONResponse:
@@ -121,7 +79,7 @@ def create_reset_routes(host: HostAgent) -> list[Route]:
             :return: HTML page on ``GET``, or JSON with the backend and created accounts on ``POST``.
             """
             if request.method == "GET":
-                return HTMLResponse(RESET_PAGE_HTML)
+                return HTMLResponse(page_html)
 
             expected = os.getenv(RESET_TOKEN_VARIABLE, "").strip()
             if not expected:

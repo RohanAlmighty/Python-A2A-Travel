@@ -27,7 +27,7 @@ from travel_a2a.host.discovery import discover_routes
 from travel_a2a.host.executor import HostExecutor
 from travel_a2a.host.reset import create_reset_routes
 from travel_a2a.host.routing import create_decision_client
-from travel_a2a.host.web_page import create_page_route
+from travel_a2a.host.web_page import create_not_found_handler, create_page_route
 
 WEB_DIR: Path = Path(__file__).with_name("web")
 
@@ -55,7 +55,10 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
         task_store=InMemoryTaskStore(),
         agent_card=card,
     )
-    # The REST routes must come last: they include a `/{tenant}` mount that would shadow the others.
+    # Exclude the SDK's unused /{tenant} mount so unknown single-segment paths hit our 404 page directly.
+    rest_routes = [
+        route for route in create_rest_routes(handler) if not isinstance(route, Mount)
+    ]
     routes = [
         Route("/health", health),
         *create_reset_routes(host),
@@ -63,11 +66,12 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
         create_page_route(WEB_DIR / "index.html", card, agent_cards),
         Mount("/static", StaticFiles(directory=WEB_DIR)),
         *create_agent_card_routes(card),
-        *create_rest_routes(handler),
+        *rest_routes,
     ]
     return Starlette(
         routes=routes,
         middleware=[Middleware(SessionAuthMiddleware)],
+        exception_handlers={404: create_not_found_handler(WEB_DIR / "not_found.html")},
     )
 
 

@@ -243,11 +243,29 @@ def create_auth_routes(
     ]
 
 
-def _is_public_path(path: str) -> bool:
-    """Return True for paths that do not require a signed-in session."""
-    if path in {"/", "/health", "/reset", "/.well-known/agent-card.json"}:
-        return True
-    return path.startswith(("/static/", "/auth/", "/reset/"))
+PUBLIC_FIRST_SEGMENTS: frozenset[str] = frozenset(
+    {"static", "auth", "reset", "health", ".well-known"}
+)
+PROTECTED_SEGMENTS: tuple[str, ...] = (
+    "message:send",
+    "message:stream",
+    "tasks",
+    "extendedAgentCard",
+)
+
+
+def _is_protected_path(path: str) -> bool:
+    """Return True for A2A REST routes that require a signed-in session."""
+    parts = [part for part in path.split("/") if part]
+    if not parts or parts[0] in PUBLIC_FIRST_SEGMENTS:
+        return False
+    # Direct A2A route (/message:send, /tasks/...) or tenant-prefixed (/{tenant}/...).
+    candidates = (parts[0], parts[1]) if len(parts) >= 2 else (parts[0],)
+    return any(
+        segment == prefix or segment.startswith(f"{prefix}:")
+        for segment in candidates
+        for prefix in PROTECTED_SEGMENTS
+    )
 
 
 class SessionAuthMiddleware:
@@ -262,7 +280,7 @@ class SessionAuthMiddleware:
         self._engine = engine
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or _is_public_path(scope.get("path", "")):
+        if scope["type"] != "http" or not _is_protected_path(scope.get("path", "")):
             await self._app(scope, receive, send)
             return
 
