@@ -111,6 +111,14 @@ Describe a problem. The agent searches past cases, proposes a resolution, and re
 uv run python -B -m travel_a2a.support.cli --traveler aarav.mehta@example.com "My flight to Singapore was cancelled, I want my money back"
 ```
 
+With fresh seed data this booking is still confirmed, so the agent refuses the refund. Cancel it first, then ask again:
+
+```bash
+uv run python -B -m travel_a2a.bookings.cli --traveler aarav.mehta@example.com "Cancel my booking TRV-8421"
+```
+
+The agent then asks you to confirm the $410 refund. Type `yes` at the `>` prompt to record it, or `no` to record nothing.
+
 ## 8. Run the Support A2A Server
 
 Start the server on port `9002`. Keep the Bookings server from section 5 running, because booking lookups go to it:
@@ -133,6 +141,8 @@ curl -s -X POST http://127.0.0.1:9002/message:send \
   -H 'A2A-Version: 1.0' \
   -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"My flight to Singapore was cancelled, I want my money back"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
 ```
+
+If the refund is allowed, the task returns `TASK_STATE_INPUT_REQUIRED`. Answer it with the `taskId` and `contextId`, as in section 5. If the booking is still confirmed, or the refund was already recorded in section 7, the reply explains why nothing was recorded.
 
 ## 9. Route Questions with the Host Agent
 

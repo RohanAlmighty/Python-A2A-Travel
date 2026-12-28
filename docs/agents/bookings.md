@@ -87,6 +87,12 @@ Stored in `data/bookings.db`, or in the `bookings` schema on Postgres, via SQLAl
 - `itineraries` & `itinerary_days` — trip plans and daily summaries
 - `preference_notes` — traveler seat and meal preferences
 
+### Seed Data
+
+`src/travel_a2a/bookings/seed_data.json` holds two travelers with one booking each, and flights in January and February 2027. Most routes start in India, with domestic flights between Indian cities and international flights to Asia, the Gulf, Europe, North America, and Australia.
+
+An existing database keeps its old data when this file changes. Reset it to load the new flights, which also deletes every booking and change made since: use `--reset` (see [Quickstart](../quickstart.md)) or the [`/reset` route](host.md#reset-the-demo-data).
+
 ## 🛠️ Commands
 
 See [Quickstart & Run Guide](../quickstart.md) for seeding and CLI commands.

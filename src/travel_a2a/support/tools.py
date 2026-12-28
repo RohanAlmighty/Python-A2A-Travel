@@ -447,12 +447,15 @@ def make_tools(
 
         if action_type == "credit":
             prompt = (
-                f"Issue a ${amount_usd} travel credit (valid for 1 year) for {reason}? "
-                "Reply yes or no."
+                f"Issue a ${amount_usd} travel credit (valid for 1 year)? "
+                f"Reason: {reason.rstrip('.')}. Reply yes or no."
             )
             decline_message = "The traveler declined the travel credit."
         else:
-            prompt = f"Issue a ${amount_usd} refund for {reason}? Reply yes or no."
+            prompt = (
+                f"Issue a ${amount_usd} refund? "
+                f"Reason: {reason.rstrip('.')}. Reply yes or no."
+            )
             decline_message = "The traveler declined the refund."
 
         answer = interrupt(

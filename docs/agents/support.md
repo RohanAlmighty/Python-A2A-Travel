@@ -40,6 +40,7 @@ Support never reads the bookings data directly, even when both agents share one 
 - A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of the traveler's booking minus the fee, and that booking must already be CANCELLED in the Bookings Agent. A confirmed booking is refused, so the traveler cancels it first.
 - A cancellation refund (`cancellation_refund` category, such as `SUP-1002` for an airline-cancelled flight) also requires a CANCELLED booking with a matching price. A confirmed booking is refused so Support does not record a refund while the booking is still active.
 - Before recording a validated credit or refund, the graph pauses with `interrupt()` and asks the traveler to confirm (`yes` or `no`). Declining records nothing.
+- Replies give the traveler the recorded action's reference (such as `SUPACT-0001`). The prompt tells the model to keep internal case references (such as `SUP-1002`) out of replies.
 - Credits expire one year after they are issued (`expires_at`). Refunds do not expire.
 - The `cancellation_fee_usd` and `expires_at` columns are part of the schema. A database created before they were added must be reset (`--reset`).
 
