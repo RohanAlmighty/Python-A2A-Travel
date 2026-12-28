@@ -12,6 +12,7 @@ import httpx
 from a2a.client.card_resolver import A2ACardResolver
 from a2a.client.errors import A2AError
 from langchain_core.tools import BaseTool, InjectedToolCallId, tool
+from langgraph.types import interrupt
 from sqlalchemy import Engine, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -26,10 +27,51 @@ BOOKINGS_LOOKUP_PROMPT: str = (
 COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
 DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(r"\$(\d+)")
 CANCELLED_STATUS: str = "CANCELLED"
+CANCELLATION_REFUND_CATEGORY: str = "cancellation_refund"
 CREDIT_VALIDITY_DAYS: int = 365
 
 # Called with (step, target_agent_name, skill_id) around an A2A hop to another specialist.
 HopCallback = Callable[[str, str, str], None]
+
+
+def _is_yes(answer: object) -> bool:
+    """Tell whether the traveler's answer to a confirmation is a yes.
+
+    :param answer: Value the graph was resumed with.
+    :return: True for ``yes`` or ``y`` in any case. Anything else counts as no.
+    """
+    return str(answer).strip().lower() in {"yes", "y"}
+
+
+def _not_confirmed(answer: object, message: str) -> str:
+    """Build the tool result for a confirmation that was not answered with a yes.
+
+    A reply other than yes or no is passed to the model as the traveler's next request.
+
+    :param answer: Value the graph was resumed with.
+    :param message: What a plain "no" means for this action.
+    :return: JSON result with status ``declined`` or ``not_confirmed``.
+    """
+    reply = str(answer).strip()
+    if reply.lower() in {"no", "n"}:
+        return json.dumps({"status": "declined", "message": message})
+    return json.dumps(
+        {
+            "status": "not_confirmed",
+            "message": "Nothing was recorded. The traveler replied with something other than yes or no. Handle traveler_reply as their next request.",
+            "traveler_reply": reply,
+        }
+    )
+
+
+def find_case(session: Session, case_ref: str) -> SupportCase | None:
+    """Return the stored support case row for a case reference.
+
+    :param session: Open SQLAlchemy session.
+    :param case_ref: Case reference such as ``SUP-1002``.
+    :return: Matching ``SupportCase`` row, or None if the case does not exist.
+    """
+    return session.scalar(select(SupportCase).where(SupportCase.case_ref == case_ref))
 
 
 def case_resolution(session: Session, case_ref: str) -> str | None:
@@ -325,15 +367,10 @@ def make_tools(
             saved = find_action_by_request(session, tool_call_id)
             if saved is not None:
                 return json.dumps({"status": "recorded", "action": saved})
-            resolution = case_resolution(session, case_ref)
-            fee = (
-                case_cancellation_fee(session, case_ref)
-                if resolution is not None
-                else None
-            )
+            case = find_case(session, case_ref)
             earlier = (
                 find_action_for_case(session, traveler_email, case_ref)
-                if resolution is not None
+                if case is not None
                 else None
             )
         if earlier is not None:
@@ -344,13 +381,16 @@ def make_tools(
                     "action": earlier,
                 }
             )
-        if resolution is None:
+        if case is None:
             return json.dumps(
                 {
                     "status": "error",
                     "message": "Unknown case_ref. Use a case_ref returned by search_past_cases.",
                 }
             )
+
+        resolution = case.resolution
+        fee = case.cancellation_fee_usd
 
         if fee is not None:
             # A non-refundable fare: the credit is the price of a booking the traveler has cancelled, minus the fee.
@@ -372,6 +412,24 @@ def make_tools(
                         ),
                     }
                 )
+        elif case.category == CANCELLATION_REFUND_CATEGORY:
+            bookings, error = _get_bookings()
+            if error is not None:
+                return json.dumps({"status": "error", "message": error})
+            if not any(
+                row["status"] == CANCELLED_STATUS and row["price_usd"] == amount_usd
+                for row in bookings
+            ):
+                return json.dumps(
+                    {
+                        "status": "error",
+                        "message": (
+                            "A cancellation refund requires a cancelled booking with a matching price. "
+                            "The traveler's booking is still confirmed (or no cancelled booking matches this amount). "
+                            "Do not record a refund while the booking is still confirmed."
+                        ),
+                    }
+                )
         elif amount_usd not in case_amounts(resolution):
             bookings, error = _get_bookings()
             if error is not None:
@@ -386,6 +444,27 @@ def make_tools(
                         ),
                     }
                 )
+
+        if action_type == "credit":
+            prompt = (
+                f"Issue a ${amount_usd} travel credit (valid for 1 year) for {reason}? "
+                "Reply yes or no."
+            )
+            decline_message = "The traveler declined the travel credit."
+        else:
+            prompt = f"Issue a ${amount_usd} refund for {reason}? Reply yes or no."
+            decline_message = "The traveler declined the refund."
+
+        answer = interrupt(
+            {
+                "action": f"confirm_{action_type}",
+                "message": prompt,
+                "case_ref": case_ref,
+                "amount_usd": amount_usd,
+            }
+        )
+        if not _is_yes(answer):
+            return _not_confirmed(answer, decline_message)
 
         expires_at = (
             (datetime.now(UTC) + timedelta(days=CREDIT_VALIDITY_DAYS)).isoformat(

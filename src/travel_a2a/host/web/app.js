@@ -16,6 +16,9 @@ const GREETINGS = [
 const GREETING_MS = 4000;
 // The reply passes through the Host in milliseconds, so keep that state on screen long enough to see.
 const RETURN_MS = 900;
+// On mobile the diagram covers the chat, so keep it up long enough to show that an agent is waiting for an answer.
+const WAITING_MS = 1500;
+const mobileView = matchMedia("(max-width: 820px)"); // Same width as the mobile layout in style.css.
 const SUGGESTIONS = [
   "What bookings do I have?",
   "Find flights from Delhi to Tokyo",
@@ -518,6 +521,10 @@ async function send(text) {
   showThinking("");
   showResult(result.state, result.text, agent, conversation, wasWaiting);
   if (result.state !== "TASK_STATE_INPUT_REQUIRED") conversation.taskId = null;
+  else if (mobileView.matches) {
+    await new Promise((resolve) => setTimeout(resolve, WAITING_MS));
+    if (chat !== conversation) return;
+  }
   conversation.busy = false;
   $("workspace").classList.remove("busy");
   $("composer").lastElementChild.disabled = false;

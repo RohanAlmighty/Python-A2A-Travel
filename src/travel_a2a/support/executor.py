@@ -7,13 +7,23 @@ from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events.event_queue_v2 import EventQueue
 from a2a.server.tasks.task_updater import TaskUpdater
 from a2a.types.a2a_pb2 import Message, TaskState
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.types import Command
 
 from travel_a2a.config import TRAVELER_METADATA_KEY
 from travel_a2a.support.agent_card import AGENT_NAME
 from travel_a2a.support.graph import build_graph
 from travel_a2a.support.tools import HopCallback
+
+
+def _has_unfinished_step(messages: list[BaseMessage]) -> bool:
+    """Tell whether the last saved message is a tool result the agent has not answered yet.
+
+    :param messages: Message history from the saved graph state.
+    :return: True when the last message is a ``ToolMessage``.
+    """
+    return bool(messages) and isinstance(messages[-1], ToolMessage)
 
 
 def _reply(text: str, context: RequestContext) -> Message:
@@ -85,16 +95,14 @@ class SupportExecutor(AgentExecutor):
                 loop,
             ).result()
 
-        text = await asyncio.to_thread(
+        text, state = await asyncio.to_thread(
             self._run_graph,
             traveler_email,
             context.context_id,
             context.get_user_input(),
             publish_hop,
         )
-        await updater.update_status(
-            TaskState.TASK_STATE_COMPLETED, message=_reply(text, context)
-        )
+        await updater.update_status(state, message=_reply(text, context))
 
     async def cancel(self, context: RequestContext, event_queue: EventQueue) -> None:
         """Mark the task as canceled.
@@ -112,21 +120,31 @@ class SupportExecutor(AgentExecutor):
         thread_id: str,
         user_text: str,
         on_hop: HopCallback | None = None,
-    ) -> str:
+    ) -> tuple[str, TaskState]:
         """Run the Support graph for one message. Blocking, so it runs in a worker thread.
 
         :param traveler_email: Traveler the agent serves for this request.
         :param thread_id: Conversation thread, taken from the A2A context ID.
         :param user_text: Text of the incoming message.
         :param on_hop: Optional callback notified around A2A calls to the Bookings Agent.
-        :return: Final reply text from the agent.
+        :return: Reply text and the A2A state to publish. The state is
+            ``TASK_STATE_INPUT_REQUIRED`` when a confirmation is pending, otherwise ``TASK_STATE_COMPLETED``.
         """
         graph = build_graph(
             traveler_email, checkpointer=self._checkpointer, on_hop=on_hop
         )
         config = {"configurable": {"thread_id": thread_id}}
-        if graph.get_state(config).next:
+        snapshot = graph.get_state(config)
+        if snapshot.interrupts:
+            graph.invoke(Command(resume=user_text), config)
+        elif snapshot.next or _has_unfinished_step(snapshot.values.get("messages", [])):
             # An earlier message failed partway. Finish it first, so no tool call is left unanswered.
             graph.invoke(None, config)
-        result = graph.invoke({"messages": [HumanMessage(content=user_text)]}, config)
-        return result["messages"][-1].text
+        else:
+            graph.invoke({"messages": [HumanMessage(content=user_text)]}, config)
+
+        state = graph.get_state(config)
+        if state.interrupts:
+            prompt = state.interrupts[0].value["message"]
+            return prompt, TaskState.TASK_STATE_INPUT_REQUIRED
+        return state.values["messages"][-1].text, TaskState.TASK_STATE_COMPLETED

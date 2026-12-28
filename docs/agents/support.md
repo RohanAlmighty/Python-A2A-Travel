@@ -38,6 +38,8 @@ Support never reads the bookings data directly, even when both agents share one 
 - A recorded action is saved to `support_actions` with a `request_id` set to the tool call ID. A retried call returns the saved action instead of recording a second one.
 - A second credit or refund for the same case and traveler is refused.
 - A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of the traveler's booking minus the fee, and that booking must already be CANCELLED in the Bookings Agent. A confirmed booking is refused, so the traveler cancels it first.
+- A cancellation refund (`cancellation_refund` category, such as `SUP-1002` for an airline-cancelled flight) also requires a CANCELLED booking with a matching price. A confirmed booking is refused so Support does not record a refund while the booking is still active.
+- Before recording a validated credit or refund, the graph pauses with `interrupt()` and asks the traveler to confirm (`yes` or `no`). Declining records nothing.
 - Credits expire one year after they are issued (`expires_at`). Refunds do not expire.
 - The `cancellation_fee_usd` and `expires_at` columns are part of the schema. A database created before they were added must be reset (`--reset`).
 
@@ -72,6 +74,7 @@ uv run python -B -m travel_a2a.support.server
 | LangGraph state | A2A task state |
 | --- | --- |
 | Running a tool or the model | `TASK_STATE_WORKING` |
+| Waiting for yes/no confirmation | `TASK_STATE_INPUT_REQUIRED` |
 | Reply ready | `TASK_STATE_COMPLETED` |
 | Missing `traveler_email` | `TASK_STATE_FAILED` |
 
