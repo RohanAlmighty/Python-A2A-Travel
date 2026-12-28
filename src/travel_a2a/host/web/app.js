@@ -626,7 +626,7 @@ document.addEventListener("animationstart", ({ target }) => {
   if (logo) syncLogo(logo);
 });
 
-/* ---------- Sign-in and theme ---------- */
+/* ---------- Sign-in ---------- */
 
 function firstName({ name }) {
   return name.split(" ")[0];
@@ -817,17 +817,6 @@ async function restoreSession() {
   else showSignIn();
 }
 
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $("theme").setAttribute("aria-checked", String(theme === "dark"));
-}
-
-$("theme").addEventListener("click", () => {
-  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem("theme", theme);
-  setTheme(theme);
-});
-
 $("composer").addEventListener("submit", (event) => {
   event.preventDefault();
   if (chat.busy) return;
@@ -872,6 +861,5 @@ $("use-other").addEventListener("click", async () => {
   showSignIn();
 });
 
-setTheme(document.documentElement.dataset.theme);
 drawMap();
 restoreSession();

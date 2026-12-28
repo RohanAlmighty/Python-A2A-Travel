@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from a2a.types.a2a_pb2 import AgentCard
@@ -23,10 +24,11 @@ def _asset_version(asset_path: Path) -> str:
 
 
 def render_static_page(page_path: Path) -> str:
-    """Read an HTML page and append a content-hash query to ``/static/style.css``."""
-    css_v = _asset_version(page_path.with_name("style.css"))
-    return page_path.read_text(encoding="utf-8").replace(
-        "/static/style.css", f"/static/style.css?v={css_v}"
+    """Read an HTML page and append a content-hash query to each ``/static/`` URL."""
+    return re.sub(
+        r"/static/([\w.-]+)",
+        lambda match: f"{match[0]}?v={_asset_version(page_path.with_name(match[1]))}",
+        page_path.read_text(encoding="utf-8"),
     )
 
 
@@ -63,14 +65,10 @@ def create_page_route(
     cards_json = json.dumps(cards).replace("<", "\\u003c")
     models = {role: load_model_config(role)["model"] for role in MODEL_ROLES}
     models_json = json.dumps(models).replace("<", "\\u003c")
-    css_v = _asset_version(page_path.with_name("style.css"))
-    js_v = _asset_version(page_path.with_name("app.js"))
     html = (
-        page_path.read_text(encoding="utf-8")
+        render_static_page(page_path)
         .replace(CARDS_PLACEHOLDER, cards_json)
         .replace(MODELS_PLACEHOLDER, models_json)
-        .replace("/static/style.css", f"/static/style.css?v={css_v}")
-        .replace("/static/app.js", f"/static/app.js?v={js_v}")
     )
 
     async def page(_request: Request) -> HTMLResponse:

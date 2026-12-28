@@ -96,18 +96,6 @@
     </div>
   </section>
 
-  <script>
-    const themeBtn = document.getElementById("theme");
-    const syncTheme = (t) => {
-      document.documentElement.dataset.theme = t;
-      themeBtn.setAttribute("aria-checked", String(t === "dark"));
-    };
-    syncTheme(document.documentElement.dataset.theme);
-    themeBtn.addEventListener("click", () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      localStorage.setItem("theme", next);
-      syncTheme(next);
-    });
-  </script>
+  <script type="module" src="/static/theme.js"></script>
 </body>
 </html>
