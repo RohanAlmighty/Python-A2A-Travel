@@ -97,7 +97,7 @@ To answer a confirmation, send the next message with the `contextId` and `taskId
 
 ### Accounts and Sign-In
 
-Travelers sign in with an email and password. Accounts are stored in `data/auth.db` locally, or in the `auth` schema on Postgres. Passwords are hashed with scrypt, and the sign-in cookie's value is stored only as a SHA-256 hash.
+Travelers sign in with an email and password. Accounts are stored in `data/auth.db` locally, or in the `accounts` schema on Postgres. Passwords are hashed with scrypt, and the sign-in cookie's value is stored only as a SHA-256 hash.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |

@@ -24,7 +24,7 @@ from travel_a2a.config import db_path
 from travel_a2a.database import postgres_engine, using_postgres
 
 ACCOUNTS_DB_FILENAME: str = "auth.db"
-ACCOUNTS_SCHEMA: str = "auth"
+ACCOUNTS_SCHEMA: str = "accounts"
 MIN_PASSWORD_LENGTH: int = 8
 MAX_PASSWORD_LENGTH: int = 256
 MAX_EMAIL_LENGTH: int = 200
