@@ -215,3 +215,5 @@ To use Postgres (with `pgvector` available):
 3. Start the app as usual. The first start creates the `bookings` and `support` schemas and loads the synthetic data.
 
 The two backends are separate, so bookings made on one do not appear on the other. If the Postgres settings are missing or the database cannot be reached, the servers stop with an error instead of switching to SQLite. `--reset` acts on the selected backend.
+
+To reset both agents' data on a running server, including a hosted one, use the token-protected [`/reset` route](agents/host.md#reset-the-demo-data).

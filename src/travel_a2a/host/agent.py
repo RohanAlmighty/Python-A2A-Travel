@@ -94,6 +94,13 @@ class HostAgent:
         self._decision_client = decision_client
         self._conversations: dict[str, Conversation] = {}
 
+    def clear_conversations(self) -> None:
+        """Drop all in-memory conversation state, for example after resetting the databases.
+
+        :return: None.
+        """
+        self._conversations.clear()
+
     def forget(self, context_id: str) -> None:
         """Drop the paused task and last exchange in one conversation, for example after a cancel.
 

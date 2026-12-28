@@ -56,6 +56,7 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `agent_card.py` | Host Agent Card and skill. |
 | `executor.py` | A2A executor that maps Host answers to task states. |
 | `server.py` | A2A REST server and web page on port `8000`. |
+| `reset.py` | Token-protected `/reset` route that re-seeds both databases. |
 | `web_page.py` | Serves the page with the Agent Cards and configured models filled in. |
 | `web/` | Page markup, styles, and script. No framework or build step. |
 
@@ -88,8 +89,30 @@ To answer a confirmation, send the next message with the `contextId` and `taskId
 | `HOST` | `127.0.0.1` | Address the server listens on. `0.0.0.0` accepts connections from other machines. |
 | `PORT` | `8000` | Port the server listens on. |
 | `PUBLIC_URL` | `http://127.0.0.1:<PORT>` | Address advertised in the Agent Card. |
+| `RESET_TOKEN` | Not set | Token that enables `/reset`. The route is disabled without it. |
 
 `GET /health` returns `{"status": "ok"}` while the server is running.
+
+### Reset the Demo Data
+
+`/reset` deletes all bookings and support data, including recorded credits and refunds, and seeds both again. It acts on the database selected by `DB_BACKEND`, and drops every conversation held by the Host.
+
+Set `RESET_TOKEN` to a long random value, restart the server, then open `/reset` in a browser (which prompts for the token and sends it in a header) or call `POST /reset` directly:
+
+```bash
+curl -X POST -H "X-Reset-Token: <RESET_TOKEN>" http://127.0.0.1:8000/reset
+```
+
+| Result | Response |
+| --- | --- |
+| Browser `GET /reset` | Minimal page that prompts for the token and calls `POST /reset` |
+| Reset done (`POST /reset`) | `200` with `{"status": "ok", "backend": "sqlite"}` (or `postgres`) |
+| `RESET_TOKEN` not set, or wrong token | `403`, nothing is changed |
+| Reset failed | `500`, with the cause in the server log |
+
+- Because the token is sent in the `X-Reset-Token` header rather than the URL, it is not saved in browser history or URL logs.
+- Each reset calls Gemini to embed the support cases again.
+- Saved conversation checkpoints are not deleted, but new chats do not use them. Reload the web page after a reset.
 
 ### Streaming
 
@@ -111,7 +134,7 @@ Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A
 
 - **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
 - **Chat:** ask a question and answer confirmations with the Yes and No buttons.
-- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The same goes for the line between Support and Bookings, which shows while Support asks Bookings for booking details. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
+- **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. On a phone the map covers the chat while a request runs, and stays up briefly in amber when an agent needs a yes or no. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The same goes for the line between Support and Bookings, which shows while Support asks Bookings for booking details. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
 - **Agent details:** select a circle to see its Agent Card: address, protocol, framework, model, skills, and a link to the raw JSON. When the app is hosted, the address and link are hidden for the specialists, because visitors cannot reach them. The model comes from `models.json` and the framework is set in `web/app.js`, because Agent Cards list neither. **You** shows the signed-in traveler. Cards are read when the Host starts.
 - **Steps:** each step with its model and the time it took. A call from Support to Bookings is indented under the Support step. Hidden until the first message. Models come from `models.json` when the server starts; the agents do not report them.
 

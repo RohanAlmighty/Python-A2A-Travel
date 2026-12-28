@@ -16,7 +16,7 @@ Resolves travel support issues by searching past resolved cases by meaning using
 With SQLite, the data below is in local files. With Postgres, it is all in the `support` schema.
 
 - `data/support.db` — `support_cases` table (case records), a `case_vectors` table with one 768-dimension vector per case (same ID), and `support_actions` (recorded credits and refunds).
-- `data/checkpoints-support.db` — conversation history for the A2A server, so follow-up questions keep their context. The CLI answers one question and keeps no history.
+- `data/checkpoints-support.db` — conversation history for the A2A server, so follow-up questions keep their context. The CLI saves its conversations here too, so a paused confirmation can be resumed with `--thread-id`.
 
 ## 🧰 Tools
 
