@@ -1,6 +1,7 @@
 """LangChain tools for the Bookings Agent, backed by SQLAlchemy queries."""
 
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime
 from typing import Annotated
@@ -22,6 +23,24 @@ from travel_a2a.bookings.db import (
 CONFIRMED: str = "CONFIRMED"
 CANCELLED: str = "CANCELLED"
 CANCELLED_BY_TRAVELER: str = "traveler"
+
+
+def _new_traveler(traveler_email: str) -> Traveler:
+    """Build a profile for a signed-up traveler who books for the first time.
+
+    Bookings receives only the email, so the name is taken from it, for example ``rohan.dutta`` becomes ``Rohan Dutta``.
+
+    :param traveler_email: Email of the traveler.
+    :return: Unsaved ``Traveler`` with a standard tier and no home airport.
+    """
+    local_part = traveler_email.split("@", 1)[0]
+    words = [word.capitalize() for word in re.split(r"[._\-\s]+", local_part) if word]
+    return Traveler(
+        name=(" ".join(words) or traveler_email)[:120],
+        email=traveler_email,
+        loyalty_tier="Standard",
+        home_airport="",
+    )
 
 
 def _utc_now() -> str:
@@ -262,8 +281,13 @@ def reserve_seat(
     flight = session.scalar(
         select(Flight).where(Flight.flight_number == flight_number.strip().upper())
     )
-    if traveler is None or flight is None:
+    if flight is None:
         return None
+    if traveler is None:
+        # The first booking by a signed-up traveler creates their profile. A failed booking rolls it back.
+        traveler = _new_traveler(traveler_email)
+        session.add(traveler)
+        session.flush()
 
     # Conditional update: only succeeds if a seat is still free at write time.
     result = session.execute(

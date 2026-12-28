@@ -12,14 +12,17 @@ from a2a.server.routes import create_agent_card_routes, create_rest_routes
 from a2a.server.tasks.inmemory_task_store import InMemoryTaskStore
 from a2a.types.a2a_pb2 import AgentCard
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from travel_a2a.config import host_bind, host_public_url
+from travel_a2a.host.accounts import ensure_demo_accounts
 from travel_a2a.host.agent import HostAgent
 from travel_a2a.host.agent_card import build_agent_card
+from travel_a2a.host.auth import SessionAuthMiddleware, create_auth_routes
 from travel_a2a.host.discovery import discover_routes
 from travel_a2a.host.executor import HostExecutor
 from travel_a2a.host.reset import create_reset_route
@@ -56,12 +59,16 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
     routes = [
         Route("/health", health),
         create_reset_route(host),
+        *create_auth_routes(),
         create_page_route(WEB_DIR / "index.html", card, agent_cards),
         Mount("/static", StaticFiles(directory=WEB_DIR)),
         *create_agent_card_routes(card),
         *create_rest_routes(handler),
     ]
-    return Starlette(routes=routes)
+    return Starlette(
+        routes=routes,
+        middleware=[Middleware(SessionAuthMiddleware)],
+    )
 
 
 def create_server() -> uvicorn.Server:
@@ -71,6 +78,7 @@ def create_server() -> uvicorn.Server:
     :raises SystemExit: If a specialist Agent Card cannot be fetched.
     """
     bind_host, bind_port = host_bind()
+    ensure_demo_accounts()
     try:
         routes = asyncio.run(discover_routes())
     except A2AError as error:

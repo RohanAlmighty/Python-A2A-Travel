@@ -50,7 +50,11 @@ class HostExecutor(AgentExecutor):
             await event_queue.enqueue_event(new_task_from_user_message(context.message))
         updater = TaskUpdater(event_queue, context.task_id, context.context_id)
 
-        traveler_email = context.metadata.get(TRAVELER_METADATA_KEY)
+        user = context.call_context.user if context.call_context is not None else None
+        if user is not None and user.is_authenticated:
+            traveler_email = user.user_name
+        else:
+            traveler_email = context.metadata.get(TRAVELER_METADATA_KEY)
         if not traveler_email:
             await updater.update_status(
                 TaskState.TASK_STATE_FAILED,
