@@ -7,23 +7,13 @@ from a2a.server.agent_execution import AgentExecutor, RequestContext
 from a2a.server.events.event_queue_v2 import EventQueue
 from a2a.server.tasks.task_updater import TaskUpdater
 from a2a.types.a2a_pb2 import Message, TaskState
-from langchain_core.messages import BaseMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.types import Command
 
 from travel_a2a.config import TRAVELER_METADATA_KEY
+from travel_a2a.conversation import advance
 from travel_a2a.support.agent_card import AGENT_NAME
 from travel_a2a.support.graph import build_graph
 from travel_a2a.support.tools import HopCallback
-
-
-def _has_unfinished_step(messages: list[BaseMessage]) -> bool:
-    """Tell whether the last saved message is a tool result the agent has not answered yet.
-
-    :param messages: Message history from the saved graph state.
-    :return: True when the last message is a ``ToolMessage``.
-    """
-    return bool(messages) and isinstance(messages[-1], ToolMessage)
 
 
 def _reply(text: str, context: RequestContext) -> Message:
@@ -134,16 +124,7 @@ class SupportExecutor(AgentExecutor):
             traveler_email, checkpointer=self._checkpointer, on_hop=on_hop
         )
         config = {"configurable": {"thread_id": thread_id}}
-        snapshot = graph.get_state(config)
-        if snapshot.interrupts:
-            graph.invoke(Command(resume=user_text), config)
-        elif snapshot.next or _has_unfinished_step(snapshot.values.get("messages", [])):
-            # An earlier message failed partway. Finish it first, so no tool call is left unanswered.
-            graph.invoke(None, config)
-        else:
-            graph.invoke({"messages": [HumanMessage(content=user_text)]}, config)
-
-        state = graph.get_state(config)
+        state = advance(graph, config, user_text)
         if state.interrupts:
             prompt = state.interrupts[0].value["message"]
             return prompt, TaskState.TASK_STATE_INPUT_REQUIRED

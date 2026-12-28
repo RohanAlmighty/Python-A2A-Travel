@@ -71,6 +71,8 @@ Tasks are held in memory, so they are lost on restart. Paused confirmations are 
 
 Each booking stores the tool call ID as `request_id`, which is unique. If the server fails after the booking is saved but before the checkpoint is written, the client can resend the same confirmation with the same `contextId` (and no `taskId`). The agent then returns the existing booking instead of creating a second one, and the seat count changes only once. Cancellations and changes work the same way, using the `request_id` in `booking_changes`.
 
+If a message fails partway, the next one in the same conversation finishes it first and is then answered too. A repeated message is answered once. A yes or no sent after a failure never approves a confirmation the traveler has not seen: it is shown first. The Support Agent works the same way.
+
 ## 📝 Prompt
 
 - `src/travel_a2a/bookings/prompts/system.md` — system prompt template, filled with today's date and the traveler's email for each request.

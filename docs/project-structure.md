@@ -21,6 +21,7 @@ Python-A2A-Travel/
 │       ├── prompts.py             # 📝 Prompt template loader
 │       ├── database.py            # 🔀 SQLite or Postgres switch and shared Postgres connections
 │       ├── checkpointing.py       # 💾 Shared LangGraph checkpoint store (SQLite or Postgres)
+│       ├── conversation.py        # 💬 Shared step that runs one message and recovers from a failed one
 │       ├── run_all.py             # 🚀 Start Bookings, Support, and Host servers in one process (Ctrl+C stops all)
 │       ├── bookings/              # 🛫 Bookings Agent (port 9001)
 │       │   ├── db.py              # 🗄️ SQLAlchemy models and seed loader
