@@ -27,6 +27,8 @@ BOOKINGS_LOOKUP_PROMPT: str = (
 COMPLETED_STATE: str = "TASK_STATE_COMPLETED"
 DOLLAR_AMOUNT_PATTERN: re.Pattern[str] = re.compile(r"\$(\d+)")
 CANCELLED_STATUS: str = "CANCELLED"
+BY_TRAVELER: str = "traveler"
+BY_AIRLINE: str = "airline"
 CANCELLATION_REFUND_CATEGORY: str = "cancellation_refund"
 CREDIT_VALIDITY_DAYS: int = 365
 
@@ -105,6 +107,24 @@ def case_amounts(resolution: str) -> set[int]:
     :return: Set of whole-dollar amounts found.
     """
     return {int(value) for value in DOLLAR_AMOUNT_PATTERN.findall(resolution)}
+
+
+def _has_cancelled_booking(
+    bookings: list[dict[str, Any]], cancelled_by: str, price_usd: int
+) -> bool:
+    """Tell whether the traveler has a booking at this price that was cancelled by the given side.
+
+    :param bookings: Booking rows from the Bookings Agent.
+    :param cancelled_by: ``traveler`` or ``airline``.
+    :param price_usd: Price paid for the booking.
+    :return: True when a booking matches.
+    """
+    return any(
+        row["status"] == CANCELLED_STATUS
+        and row.get("cancelled_by") == cancelled_by
+        and row["price_usd"] == price_usd
+        for row in bookings
+    )
 
 
 def _booking_rows(reply: AgentReply) -> list[dict[str, Any]]:
@@ -389,6 +409,14 @@ def make_tools(
                 }
             )
 
+        if case.resolution_type != action_type:
+            return json.dumps(
+                {
+                    "status": "error",
+                    "message": f"This case is resolved with a {case.resolution_type}, not a {action_type}.",
+                }
+            )
+
         resolution = case.resolution
         fee = case.cancellation_fee_usd
 
@@ -397,18 +425,14 @@ def make_tools(
             bookings, error = _get_bookings()
             if error is not None:
                 return json.dumps({"status": "error", "message": error})
-            if not any(
-                row["status"] == CANCELLED_STATUS
-                and row["price_usd"] - fee == amount_usd
-                for row in bookings
-            ):
+            if not _has_cancelled_booking(bookings, BY_TRAVELER, amount_usd + fee):
                 return json.dumps(
                     {
                         "status": "error",
                         "message": (
-                            f"This case is a non-refundable fare. The amount must be a cancelled booking's price "
-                            f"minus the ${fee} cancellation fee, and the booking must be cancelled in the bookings "
-                            "agent first. If the traveler has not cancelled it, ask them to cancel it, then try again."
+                            "This case is a non-refundable fare. The amount must be the price of a booking the "
+                            f"traveler cancelled, minus the ${fee} cancellation fee. If the booking is still confirmed, "
+                            "ask the traveler to cancel it first. If the airline cancelled it, a full refund applies instead."
                         ),
                     }
                 )
@@ -416,17 +440,14 @@ def make_tools(
             bookings, error = _get_bookings()
             if error is not None:
                 return json.dumps({"status": "error", "message": error})
-            if not any(
-                row["status"] == CANCELLED_STATUS and row["price_usd"] == amount_usd
-                for row in bookings
-            ):
+            if not _has_cancelled_booking(bookings, BY_AIRLINE, amount_usd):
                 return json.dumps(
                     {
                         "status": "error",
                         "message": (
-                            "A cancellation refund requires a cancelled booking with a matching price. "
-                            "The traveler's booking is still confirmed (or no cancelled booking matches this amount). "
-                            "Do not record a refund while the booking is still confirmed."
+                            "A full refund needs a booking at this price that the airline cancelled, and the traveler "
+                            "has none. A booking the traveler cancelled can only get a travel credit minus the "
+                            "cancellation fee. Do not suggest cancelling a confirmed booking to get a refund."
                         ),
                     }
                 )

@@ -84,14 +84,16 @@ Stored in `data/bookings.db`, or in the `bookings` schema on Postgres, via SQLAl
 - `airports` — airport codes and city names for search resolution
 - `travelers` — synthetic traveler profiles and loyalty tiers
 - `flights` — scheduled routes, prices, and available seats
-- `bookings` — confirmed reservations linking travelers to flights
+- `bookings` — reservations linking travelers to flights, with `cancelled_by` (`traveler` or `airline`) once cancelled
 - `booking_changes` — confirmed cancellations and flight changes, added automatically to an existing database
 - `itineraries` & `itinerary_days` — trip plans and daily summaries
 - `preference_notes` — traveler seat and meal preferences
 
+Cancelling through the agent always sets `cancelled_by` to `traveler`. Airline cancellations exist only in the seed data. A database created before this column was added must be reset.
+
 ### Seed Data
 
-`src/travel_a2a/bookings/seed_data.json` holds two travelers with one booking each, and flights in January and February 2027. Most routes start in India, with domestic flights between Indian cities and international flights to Asia, the Gulf, Europe, North America, and Australia.
+`src/travel_a2a/bookings/seed_data.json` holds two travelers and their bookings, including one the airline cancelled (`TRV-7350`), and flights in January and February 2027. Most routes start in India, with domestic flights between Indian cities and international flights to Asia, the Gulf, Europe, North America, and Australia.
 
 An existing database keeps its old data when this file changes. Reset it to load the new flights, which also deletes every booking and change made since: use `--reset` (see [Quickstart](../quickstart.md)) or the [`/reset` route](host.md#reset-the-demo-data).
 

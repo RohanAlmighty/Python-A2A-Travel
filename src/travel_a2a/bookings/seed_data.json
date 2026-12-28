@@ -512,7 +512,7 @@
       "departure_time": "01:30",
       "arrival_time": "05:45",
       "price_usd": 430,
-      "seats_available": 12
+      "seats_available": 0
     },
     {
       "flight_number": "LH-756",
@@ -676,6 +676,14 @@
       "booking_ref": "TRV-8421",
       "status": "CONFIRMED",
       "booked_at": "2026-12-10T09:15:00Z"
+    },
+    {
+      "traveler_email": "aarav.mehta@example.com",
+      "flight_number": "TK-714",
+      "booking_ref": "TRV-7350",
+      "status": "CANCELLED",
+      "cancelled_by": "airline",
+      "booked_at": "2026-12-11T11:20:00Z"
     },
     {
       "traveler_email": "maya.lin@example.com",

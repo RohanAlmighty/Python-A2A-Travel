@@ -37,8 +37,9 @@ Support never reads the bookings data directly, even when both agents share one 
 - An amount is accepted only if it equals a price on the traveler's bookings, or a dollar amount written in the matched case's resolution. Any other amount is rejected.
 - A recorded action is saved to `support_actions` with a `request_id` set to the tool call ID. A retried call returns the saved action instead of recording a second one.
 - A second credit or refund for the same case and traveler is refused.
-- A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of the traveler's booking minus the fee, and that booking must already be CANCELLED in the Bookings Agent. A confirmed booking is refused, so the traveler cancels it first.
-- A cancellation refund (`cancellation_refund` category, such as `SUP-1002` for an airline-cancelled flight) also requires a CANCELLED booking with a matching price. A confirmed booking is refused so Support does not record a refund while the booking is still active.
+- A case can store a `cancellation_fee_usd` for a non-refundable fare (`SUP-1005` has $50). For those cases, a credit must equal the price of a booking the traveler cancelled, minus the fee. A confirmed booking is refused, so the traveler cancels it first.
+- A cancellation refund (`cancellation_refund` category, such as `SUP-1002` for an airline-cancelled flight) requires a booking at that price that the airline cancelled (`cancelled_by` is `airline`). The traveler's word is not enough: a confirmed booking, or one they cancelled themselves, is refused.
+- The action must match the case's `resolution_type`, so a refund cannot be recorded against a credit or information case.
 - Before recording a validated credit or refund, the graph pauses with `interrupt()` and asks the traveler to confirm (`yes` or `no`). Declining records nothing.
 - Replies give the traveler the recorded action's reference (such as `SUPACT-0001`). The prompt tells the model to keep internal case references (such as `SUP-1002`) out of replies.
 - Credits expire one year after they are issued (`expires_at`). Refunds do not expire.

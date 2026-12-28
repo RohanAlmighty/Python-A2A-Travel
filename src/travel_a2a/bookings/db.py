@@ -60,6 +60,8 @@ class Booking(Base):
     booking_ref: Mapped[str] = mapped_column(String(20), unique=True)
     status: Mapped[str] = mapped_column(String(30))
     booked_at: Mapped[str] = mapped_column(String(32))
+    # "traveler" or "airline" once cancelled, otherwise empty. It decides between a credit and a full refund.
+    cancelled_by: Mapped[str | None] = mapped_column(String(20), nullable=True)
     request_id: Mapped[str | None] = mapped_column(
         String(64), unique=True, nullable=True
     )
@@ -237,6 +239,7 @@ def init_and_seed(*, reset: bool = False) -> Engine:
                     booking_ref=item["booking_ref"],
                     status=item["status"],
                     booked_at=item["booked_at"],
+                    cancelled_by=item.get("cancelled_by"),
                 )
             )
 

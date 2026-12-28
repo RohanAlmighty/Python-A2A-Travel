@@ -21,6 +21,7 @@ from travel_a2a.bookings.db import (
 
 CONFIRMED: str = "CONFIRMED"
 CANCELLED: str = "CANCELLED"
+CANCELLED_BY_TRAVELER: str = "traveler"
 
 
 def _utc_now() -> str:
@@ -135,6 +136,7 @@ def list_bookings(
         {
             "booking_ref": booking.booking_ref,
             "status": booking.status,
+            "cancelled_by": booking.cancelled_by,
             "booked_at": booking.booked_at,
             "flight_number": flight.flight_number,
             "airline": flight.airline,
@@ -409,7 +411,9 @@ def save_change(
         .execution_options(synchronize_session=False)
     )
     if new_flight_id is None:
-        booking_update = booking_update.values(status=CANCELLED)
+        booking_update = booking_update.values(
+            status=CANCELLED, cancelled_by=CANCELLED_BY_TRAVELER
+        )
     else:
         booking_update = booking_update.values(flight_id=new_flight_id)
     if session.execute(booking_update).rowcount != 1:
