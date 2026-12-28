@@ -31,12 +31,78 @@
       </button>
     </div>
   </header>
-  <section id="login" aria-labelledby="login-title">
-    <div class="login-card">
+  <section id="login" aria-labelledby="auth-title">
+    <div class="login-card checking">
       <span class="logo large" aria-hidden="true"><svg viewBox="0 0 24 24"><path transform="rotate(45 12 12)" d="M12 1c.7 0 1.1 1.6 1.1 3.4v4.8l9.4 6.6v1.5l-9.4-3v5l2.7 2.1v1.2L12 21.6l-3.8 1v-1.2l2.7-2.1v-5l-9.4 3v-1.5l9.4-6.6V4.4C10.9 2.6 11.3 1 12 1z"/></svg></span>
-      <h2 id="login-title">Welcome</h2>
-      <p>Choose a traveler to sign in.</p>
-      <div id="users"></div>
+      <h2 id="auth-title">Welcome</h2>
+      <p id="auth-hint"></p>
+      <div id="continue-panel" class="auth-panel" hidden>
+        <button id="continue-button" class="account-choice" type="button">
+          <span id="continue-avatar" class="avatar" aria-hidden="true"></span>
+          <span class="account-text"><strong id="continue-name"></strong><span id="continue-email"></span></span>
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button id="use-other" class="secondary" type="button">Use another account</button>
+      </div>
+      <form id="signin-form" class="auth-form" novalidate hidden>
+        <div class="reveal-error"><p class="form-error" role="alert"></p></div>
+        <div class="field">
+          <label for="signin-email">Email</label>
+          <div class="control">
+            <input id="signin-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com" required aria-describedby="signin-email-error">
+          </div>
+          <div class="reveal-error"><p id="signin-email-error" class="field-error"></p></div>
+        </div>
+        <div class="field">
+          <label for="signin-password">Password</label>
+          <div class="control">
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="Your password" required aria-describedby="signin-password-error">
+            <button class="reveal" type="button" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/><path class="slash" pathLength="1" d="M4 4l16 16"/></svg>
+            </button>
+          </div>
+          <div class="reveal-error"><p id="signin-password-error" class="field-error"></p></div>
+        </div>
+        <button class="primary" type="submit"><span class="spinner" aria-hidden="true"></span><span>Sign in</span></button>
+        <button id="to-signup" class="secondary" type="button">Create an account</button>
+      </form>
+      <form id="signup-form" class="auth-form" novalidate hidden>
+        <div class="reveal-error"><p class="form-error" role="alert"></p></div>
+        <div class="field">
+          <label for="signup-name">Name</label>
+          <div class="control">
+            <input id="signup-name" name="name" autocomplete="name" maxlength="120" placeholder="Your full name" required aria-describedby="signup-name-error">
+          </div>
+          <div class="reveal-error"><p id="signup-name-error" class="field-error"></p></div>
+        </div>
+        <div class="field">
+          <label for="signup-email">Email</label>
+          <div class="control">
+            <input id="signup-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" placeholder="you@example.com" required aria-describedby="signup-email-error">
+          </div>
+          <div class="reveal-error"><p id="signup-email-error" class="field-error"></p></div>
+        </div>
+        <div class="field">
+          <label for="signup-password">Password</label>
+          <div class="control">
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="8" maxlength="256" placeholder="Create a password" required aria-describedby="signup-password-hint signup-password-error">
+            <button class="reveal" type="button" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/><path class="slash" pathLength="1" d="M4 4l16 16"/></svg>
+            </button>
+          </div>
+          <p id="signup-password-hint" class="field-hint">At least 8 characters</p>
+          <div class="reveal-error"><p id="signup-password-error" class="field-error"></p></div>
+        </div>
+        <div class="field">
+          <label for="signup-invite-code">Invite code</label>
+          <div class="control">
+            <input id="signup-invite-code" name="invite_code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From your invitation" required aria-describedby="signup-invite-code-error">
+          </div>
+          <div class="reveal-error"><p id="signup-invite-code-error" class="field-error"></p></div>
+        </div>
+        <button class="primary" type="submit"><span class="spinner" aria-hidden="true"></span><span>Create account</span></button>
+        <button id="to-signin" class="secondary" type="button">Sign in instead</button>
+      </form>
     </div>
   </section>
   <main id="workspace" hidden>

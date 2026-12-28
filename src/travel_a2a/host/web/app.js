@@ -1,11 +1,6 @@
 // Chat page for the Host Agent. Talks A2A: it posts to /message:stream and reads status updates.
 
 const SVG = "http://www.w3.org/2000/svg";
-// Demo travelers from the seed data. Signing in only picks one of them; there is no authentication.
-const USERS = [
-  { name: "Aarav Mehta", email: "aarav.mehta@example.com" },
-  { name: "Maya Lin", email: "maya.lin@example.com" },
-];
 const START_HINT = "Ask about flights, bookings, or a travel problem…";
 const GREETINGS = [
   (name) => `Where to, ${name}?`,
@@ -373,18 +368,23 @@ function showThinking(text) {
 
 /* ---------- A2A ---------- */
 
-let user = null; // Signed-in traveler from USERS.
+let user = null; // Signed-in account { name, email } from /auth/me or a successful sign-in.
 let chat = null; // { contextId, taskId, waiting, busy, abort } for the open conversation.
+
+// Raised when the Host rejects the session cookie, for example after it expires during a chat.
+class SessionEndedError extends Error {}
 
 async function* streamMessage(text, conversation) {
   const message = { messageId: newId(), role: "ROLE_USER", parts: [{ text }], contextId: conversation.contextId };
   if (conversation.taskId) message.taskId = conversation.taskId;
+  // The Host takes the traveler from the session cookie, so the request does not name one.
   const response = await fetch("/message:stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", "A2A-Version": "1.0" },
-    body: JSON.stringify({ message, metadata: { traveler_email: user.email } }),
+    body: JSON.stringify({ message }),
     signal: conversation.abort.signal,
   });
+  if (response.status === 401) throw new SessionEndedError();
   if (!response.ok) throw new Error(`The Host returned HTTP ${response.status}.`);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -511,6 +511,10 @@ async function send(text) {
     if (!result) throw new Error("The Host closed the connection without a reply.");
   } catch (error) {
     if (chat !== conversation) return;
+    if (error instanceof SessionEndedError) {
+      endSession("Your session ended. Sign in again.");
+      return;
+    }
     result = { state: "TASK_STATE_FAILED", text: `Could not get a reply. ${error.message}` };
   }
   if (returnedAt !== null) {
@@ -587,6 +591,29 @@ function startChat() {
   $("input").focus();
 }
 
+/* ---------- On-screen keyboard ---------- */
+
+// Browsers do not report the keyboard, so compare the visible height with the tallest seen at this width.
+// iOS puts the keyboard over the page and Android shrinks the page. Setting the height covers both.
+const viewport = window.visualViewport;
+let fullSize = { width: 0, height: 0 };
+
+function fitKeyboard() {
+  if (viewport.scale > 1.01) return; // Pinch zoom also shrinks the visible area.
+  if (viewport.width !== fullSize.width) fullSize = { width: viewport.width, height: 0 };
+  fullSize.height = Math.max(fullSize.height, viewport.height, innerHeight);
+  const typing = document.activeElement?.matches("input");
+  const open = mobileView.matches && typing && fullSize.height - viewport.height > 150;
+  const root = document.documentElement;
+  root.classList.toggle("keyboard", open);
+  if (!open) { root.style.removeProperty("--app-height"); return; }
+  root.style.setProperty("--app-height", `${viewport.height}px`);
+  scrollTo(0, 0);
+  document.activeElement.scrollIntoView({ block: "nearest" });
+}
+viewport?.addEventListener("resize", fitKeyboard);
+if (viewport) fitKeyboard();
+
 /* ---------- Sign-in and theme ---------- */
 
 function firstName({ name }) {
@@ -594,7 +621,8 @@ function firstName({ name }) {
 }
 
 function initials({ name }) {
-  return name.split(" ").map((part) => part[0]).join("");
+  const words = name.split(/\s+/).filter(Boolean);
+  return [words[0], words.length > 1 ? words.at(-1) : ""].map((word) => word[0] ?? "").join("").toUpperCase();
 }
 
 function showScreen() {
@@ -602,35 +630,184 @@ function showScreen() {
   $("workspace").hidden = $("account").hidden = !user;
 }
 
-function signIn(selected) {
-  user = selected;
+const AUTH_PANELS = ["continue-panel", "signin-form", "signup-form"];
+let pendingAccount = null; // Account from /auth/me, waiting on the continue screen.
+
+// Show one panel of the sign-in card and hide the others.
+function showPanel(id) {
+  for (const panel of AUTH_PANELS) $(panel).hidden = panel !== id;
+  document.querySelector(".login-card").classList.remove("checking");
+}
+
+function setAuthHeading(title, hint) {
+  $("auth-title").textContent = title;
+  $("auth-hint").textContent = hint;
+}
+
+// Slide a message open, or closed when it is empty. The old text stays while it closes, so it does not vanish early.
+function setError(line, message) {
+  if (message) line.textContent = message;
+  line.parentElement.classList.toggle("open", Boolean(message));
+}
+
+function setFormError(form, message) {
+  setError(form.querySelector(".form-error"), message);
+}
+
+function setFieldError(input, message) {
+  setError($(`${input.id}-error`), message);
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+function shake(element) {
+  element.classList.remove("shake");
+  void element.offsetWidth; // Restarts the animation when the same error happens twice.
+  element.classList.add("shake");
+}
+
+function rejectField(input, message) {
+  setFieldError(input, message);
+  shake(input.parentElement);
+}
+
+// Same rules as the server, checked first so most mistakes show without a request.
+function fieldProblem(input) {
+  const value = input.name === "password" ? input.value : input.value.trim();
+  if (!value) return `Enter your ${input.labels[0].textContent.toLowerCase()}.`;
+  if (input.name === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) return "Enter a valid email, like you@example.com.";
+  if (input.minLength > 0 && value.length < input.minLength) return `Use at least ${input.minLength} characters.`;
+  return "";
+}
+
+function checkForm(form) {
+  const invalid = [...form.querySelectorAll("input")].filter((input) => {
+    const problem = fieldProblem(input);
+    if (problem) rejectField(input, problem);
+    else setFieldError(input, "");
+    return problem;
+  });
+  invalid[0]?.focus();
+  return invalid.length === 0;
+}
+
+function setPasswordVisible(button, visible) {
+  button.parentElement.querySelector("input").type = visible ? "text" : "password";
+  button.setAttribute("aria-pressed", String(visible));
+  button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+}
+
+// Clear errors and hide the password again. Passwords never stay in a form that is not on screen.
+function resetForm(form) {
+  form.elements.password.value = "";
+  setPasswordVisible(form.querySelector(".reveal"), false);
+  setFormError(form, "");
+  form.querySelectorAll("input").forEach((input) => setFieldError(input, ""));
+}
+
+// On touch screens focus would open the keyboard before the traveler has seen the page.
+function focusOnDesktop(input) {
+  if (!matchMedia("(pointer: coarse)").matches) input.focus();
+}
+
+function showSignIn(message = "") {
+  pendingAccount = null;
+  const form = $("signin-form");
+  resetForm(form);
+  setFormError(form, message);
+  showPanel("signin-form");
+  setAuthHeading("Welcome back", "Sign in to plan and manage your trips.");
+  focusOnDesktop(form.elements.email);
+}
+
+function showSignUp() {
+  const form = $("signup-form");
+  form.reset();
+  resetForm(form);
+  showPanel("signup-form");
+  setAuthHeading("Create your account", "You need an invite code to join.");
+  focusOnDesktop(form.elements.name);
+}
+
+// A valid session cookie skips the form: the traveler confirms the account first.
+function showContinue(account) {
+  pendingAccount = account;
+  $("continue-avatar").textContent = initials(account);
+  $("continue-name").textContent = `Continue as ${firstName(account)}`;
+  $("continue-email").textContent = account.email;
+  showPanel("continue-panel");
+  setAuthHeading("Welcome back", "Pick up where you left off.");
+  $("continue-button").focus();
+}
+
+function enterWorkspace(account) {
+  user = account;
+  pendingAccount = null;
   $("avatar").textContent = initials(user);
   $("user-name").textContent = user.name;
   showScreen();
   startChat();
 }
 
-function signOut() {
+// Ends the session on this page: stops the chat and shows the sign-in form.
+function endSession(message = "") {
   chat?.abort.abort();
   chat = null;
   user = null;
   $("messages").replaceChildren();
   showScreen();
-  $("users").firstElementChild.focus();
+  showSignIn(message);
 }
 
-function drawUsers() {
-  for (const option of USERS) {
-    const button = document.createElement("button");
-    button.type = "button";
-    const avatar = document.createElement("span");
-    avatar.className = "avatar";
-    avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = initials(option);
-    button.append(avatar, `Continue as ${firstName(option)}`);
-    button.onclick = () => signIn(option);
-    $("users").append(button);
+async function postJson(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+}
+
+// Send a sign-in or sign-up form and enter the chat when the server accepts it.
+async function submitAuth(form, path, body) {
+  if (!checkForm(form)) return;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  setFormError(form, "");
+  try {
+    const { ok, status, data } = await postJson(path, body);
+    if (!ok) {
+      const message = data.error ?? "Something went wrong. Try again.";
+      // Show the error on the field that caused it, when the status says which one.
+      const field = { 403: form.elements.invite_code, 409: form.elements.email }[status];
+      if (field) {
+        rejectField(field, message);
+        field.focus();
+      } else {
+        setFormError(form, message);
+        shake(form.querySelector(".form-error"));
+      }
+      return;
+    }
+    resetForm(form);
+    enterWorkspace(data);
+  } catch {
+    setFormError(form, "Could not reach the server. Try again.");
+  } finally {
+    button.disabled = false;
   }
+}
+
+async function signOut() {
+  await postJson("/auth/logout", {}).catch(() => {});
+  endSession();
+}
+
+async function restoreSession() {
+  const response = await fetch("/auth/me").catch(() => null);
+  if (response?.ok) showContinue(await response.json());
+  else showSignIn();
 }
 
 function setTheme(theme) {
@@ -653,6 +830,41 @@ $("composer").addEventListener("submit", (event) => {
 });
 $("new-chat").addEventListener("click", startChat);
 $("sign-out").addEventListener("click", signOut);
+
+$("signin-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const { email, password } = form.elements;
+  submitAuth(form, "/auth/login", { email: email.value, password: password.value });
+});
+$("signup-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const { name, email, password, invite_code: inviteCode } = form.elements;
+  submitAuth(form, "/auth/signup", {
+    name: name.value,
+    email: email.value,
+    password: password.value,
+    invite_code: inviteCode.value,
+  });
+});
+for (const input of document.querySelectorAll(".auth-form input")) {
+  input.addEventListener("input", () => {
+    setFieldError(input, "");
+    setFormError(input.form, "");
+  });
+}
+for (const button of document.querySelectorAll(".reveal")) {
+  button.addEventListener("click", () => setPasswordVisible(button, button.getAttribute("aria-pressed") !== "true"));
+}
+$("to-signup").addEventListener("click", showSignUp);
+$("to-signin").addEventListener("click", () => showSignIn());
+$("continue-button").addEventListener("click", () => enterWorkspace(pendingAccount));
+$("use-other").addEventListener("click", async () => {
+  await postJson("/auth/logout", {}).catch(() => {});
+  showSignIn();
+});
+
 setTheme(document.documentElement.dataset.theme);
 drawMap();
-drawUsers();
+restoreSession();

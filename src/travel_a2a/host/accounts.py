@@ -271,17 +271,35 @@ def verify_login(
     return Account(id=user.id, email=user.email, name=user.name)
 
 
-def ensure_demo_accounts(engine: Engine | None = None) -> None:
+def check_demo_passwords() -> None:
+    """Check every demo password that is set, without touching the database.
+
+    :return: None.
+    :raises ValueError: If a set demo password breaks the password policy. The message names the variable.
+    """
+    for _email, _name, variable in DEMO_USERS:
+        password = os.getenv(variable, "")
+        if not password:
+            continue
+        try:
+            check_password_policy(password)
+        except ValueError as error:
+            raise ValueError(f"{variable}: {error}") from error
+
+
+def ensure_demo_accounts(engine: Engine | None = None) -> list[str]:
     """Create the demo accounts that do not exist yet, using passwords from the environment.
 
-    An existing account is left as it is, so changing its environment password needs ``/reset/all``.
+    An existing account is left as it is. To change a demo password, reset all accounts with ``/reset/all``.
     A missing password variable skips that account with a warning.
 
     :param engine: Optional engine for the accounts database. Defaults to ``init_tables()``.
-    :return: None.
+    :return: Emails of the accounts created by this call.
     :raises ValueError: If a demo password is set but breaks the password policy.
     """
+    check_demo_passwords()
     engine = engine or init_tables()
+    created: list[str] = []
     for email, name, variable in DEMO_USERS:
         password = os.getenv(variable, "")
         if not password:
@@ -291,16 +309,28 @@ def ensure_demo_accounts(engine: Engine | None = None) -> None:
                 email,
             )
             continue
-        try:
-            check_password_policy(password)
-        except ValueError as error:
-            raise ValueError(f"{variable}: {error}") from error
         with Session(engine) as session:
             exists = session.scalar(select(User.id).where(User.email == email))
         if exists is not None:
             continue
         create_account(email, name, password, engine)
         logger.info("Created demo account %s.", email)
+        created.append(email)
+    return created
+
+
+def delete_all_accounts(engine: Engine | None = None) -> None:
+    """Delete every account and every sign-in session, so all users are signed out.
+
+    :param engine: Optional engine for the accounts database. Defaults to ``init_tables()``.
+    :return: None.
+    """
+    engine = engine or init_tables()
+    with Session(engine) as session:
+        # Sessions reference users, so they go first.
+        session.execute(delete(LoginSession))
+        session.execute(delete(User))
+        session.commit()
 
 
 def is_valid_email(email: str) -> bool:

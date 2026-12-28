@@ -25,7 +25,7 @@ from travel_a2a.host.agent_card import build_agent_card
 from travel_a2a.host.auth import SessionAuthMiddleware, create_auth_routes
 from travel_a2a.host.discovery import discover_routes
 from travel_a2a.host.executor import HostExecutor
-from travel_a2a.host.reset import create_reset_route
+from travel_a2a.host.reset import create_reset_routes
 from travel_a2a.host.routing import create_decision_client
 from travel_a2a.host.web_page import create_page_route
 
@@ -58,7 +58,7 @@ def build_app(url: str, host: HostAgent, agent_cards: list[AgentCard]) -> Starle
     # The REST routes must come last: they include a `/{tenant}` mount that would shadow the others.
     routes = [
         Route("/health", health),
-        create_reset_route(host),
+        *create_reset_routes(host),
         *create_auth_routes(),
         create_page_route(WEB_DIR / "index.html", card, agent_cards),
         Mount("/static", StaticFiles(directory=WEB_DIR)),

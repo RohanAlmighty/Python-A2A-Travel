@@ -48,7 +48,9 @@ Python-A2A-Travel/
 │       │   └── server.py          # 🌐 A2A REST server on port 9002
 │       └── host/                  # 🧭 Host Agent (port 8000)
 │           ├── discovery.py       # 🔎 Agent Card discovery and skill index
-│           ├── reset.py           # ♻️ Token-protected route that re-seeds the databases
+│           ├── accounts.py        # 🔐 Accounts and sessions, scrypt password hashes, demo accounts
+│           ├── auth.py            # 🔑 /auth/* routes, session middleware, sign-in rate limit
+│           ├── reset.py           # ♻️ Token-protected /reset and /reset/all routes
 │           ├── routing.py         # 🔀 Gemini Decision 2 skill routing (choice over skills plus other)
 │           ├── delegate.py        # 📡 A2A message to a specialist and its reply
 │           ├── agent.py           # 🧭 Conversation state, routing, and replies to paused tasks

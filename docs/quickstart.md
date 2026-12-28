@@ -167,22 +167,30 @@ With the Bookings and Support servers running, start the Host on port `8000`:
 uv run python -B -m travel_a2a.host.server
 ```
 
-In another terminal, request a booking:
+The Host needs a signed-in session. In another terminal, sign in as Aarav with the password you set in `AARAV_PASSWORD` (see section 11), keeping the cookie in `cookies.txt`:
 
 ```bash
-curl -s -X POST http://127.0.0.1:8000/message:send \
+curl -s -c cookies.txt -X POST http://127.0.0.1:8000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"aarav.mehta@example.com","password":"<AARAV_PASSWORD>"}'
+```
+
+Then request a booking with that cookie:
+
+```bash
+curl -s -b cookies.txt -X POST http://127.0.0.1:8000/message:send \
   -H 'Content-Type: application/json' \
   -H 'A2A-Version: 1.0' \
-  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"Book flight JL-030 from Delhi to Tokyo on 2027-01-18"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+  -d '{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"text":"Book flight JL-030 from Delhi to Tokyo on 2027-01-18"}]}}'
 ```
 
 The task returns `TASK_STATE_INPUT_REQUIRED`. Reply with its `id` as `taskId` and its `contextId`:
 
 ```bash
-curl -s -X POST http://127.0.0.1:8000/message:send \
+curl -s -b cookies.txt -X POST http://127.0.0.1:8000/message:send \
   -H 'Content-Type: application/json' \
   -H 'A2A-Version: 1.0' \
-  -d '{"message":{"messageId":"msg-2","taskId":"<task id>","contextId":"<context id>","role":"ROLE_USER","parts":[{"text":"yes"}]},"metadata":{"traveler_email":"aarav.mehta@example.com"}}'
+  -d '{"message":{"messageId":"msg-2","taskId":"<task id>","contextId":"<context id>","role":"ROLE_USER","parts":[{"text":"yes"}]}}'
 ```
 
 ## 11. Run All Servers at Once & Use the Web UI
@@ -197,7 +205,13 @@ Press `Ctrl+C` in that terminal to stop all three servers together. If a port is
 
 By default only this machine can reach the Host. To listen on all interfaces or another port, set `HOST` and `PORT` in `.env`. `PUBLIC_URL` sets the address the Host advertises in its Agent Card. The Host also answers `GET /health` with `{"status": "ok"}`.
 
-Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Choose a traveler to sign in, then ask a question and watch the request move between agents. Answering **Yes** to a booking saves it.
+Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) in a browser. Sign in as Aarav or Maya, then ask a question and watch the request move between agents. Answering **Yes** to a booking saves it.
+
+Set these in `.env` first:
+
+- `AARAV_PASSWORD` and `MAYA_PASSWORD`: passwords for the demo accounts, at least 8 characters each. The accounts are created when the Host starts.
+- `INVITE_CODE`: lets new travelers create an account from the sign-in page. Leave it unset to turn sign-up off.
+- `RESET_TOKEN`: optional. Enables the reset routes in [Reset the Demo Data](agents/host.md#reset-the-demo-data).
 
 ## 12. Choose the Database
 
@@ -222,4 +236,4 @@ To use Postgres (with `pgvector` available):
 
 The two backends are separate, so bookings made on one do not appear on the other. If the Postgres settings are missing or the database cannot be reached, the servers stop with an error instead of switching to SQLite. `--reset` acts on the selected backend.
 
-To reset both agents' data on a running server, including a hosted one, use the token-protected [`/reset` route](agents/host.md#reset-the-demo-data).
+To reset the data on a running server, including a hosted one, use the token-protected routes in [Reset the Demo Data](agents/host.md#reset-the-demo-data). `/reset` clears bookings and support and keeps accounts. `/reset/all` also deletes every account and recreates the two demo travelers from their passwords.

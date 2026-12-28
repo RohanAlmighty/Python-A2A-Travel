@@ -32,7 +32,7 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 ## 📡 Delegation
 
 - The Host sends one `SendMessageRequest` over the `HTTP+JSON` binding and waits for the final task. It streams when the specialist's card supports it, so it can pass on `hop_sent` and `hop_received` steps. Support streams; Bookings does not.
-- The traveler email goes in request metadata as `traveler_email`, the same key the specialists read.
+- The Host takes the traveler's email from the signed-in session and sends it in request metadata as `traveler_email`, the key the specialists read. A client cannot choose another traveler.
 - The specialist's reply passes through unchanged. The Host does not rewrite it, so amounts and booking references stay exact.
 - The specialist's A2A task state is returned with the reply.
 
@@ -56,7 +56,9 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `agent_card.py` | Host Agent Card and skill. |
 | `executor.py` | A2A executor that maps Host answers to task states. |
 | `server.py` | A2A REST server and web page on port `8000`. |
-| `reset.py` | Token-protected `/reset` route that re-seeds both databases. |
+| `accounts.py` | User accounts and sessions in their own store. Hashes passwords with scrypt and creates the demo accounts from the environment. |
+| `auth.py` | `/auth/*` routes and the middleware that requires a session on A2A routes. Includes the sign-in rate limit. |
+| `reset.py` | Token-protected `/reset` and `/reset/all` routes that re-seed the databases. |
 | `web_page.py` | Serves the page with the Agent Cards and configured models filled in. |
 | `web/` | Page markup, styles, and script. No framework or build step. |
 
@@ -72,7 +74,7 @@ The output shows the chosen skill and agent, then the reply. When a specialist a
 
 ## 🌐 A2A Server
 
-The server discovers both specialists at startup, so start them first. Requests need the `A2A-Version: 1.0` header and `traveler_email` in the request metadata.
+The server discovers both specialists at startup, so start them first. Requests need the `A2A-Version: 1.0` header and a signed-in session cookie. The traveler comes from the session, so any `traveler_email` in the request metadata is ignored. Requests without a valid session get `401`.
 
 | Outcome | Task state |
 | --- | --- |
@@ -89,26 +91,54 @@ To answer a confirmation, send the next message with the `contextId` and `taskId
 | `HOST` | `127.0.0.1` | Address the server listens on. `0.0.0.0` accepts connections from other machines. |
 | `PORT` | `8000` | Port the server listens on. |
 | `PUBLIC_URL` | `http://127.0.0.1:<PORT>` | Address advertised in the Agent Card. |
-| `RESET_TOKEN` | Not set | Token that enables `/reset`. The route is disabled without it. |
+| `RESET_TOKEN` | Not set | Token that enables `/reset` and `/reset/all`. Both are disabled without it. |
 
 `GET /health` returns `{"status": "ok"}` while the server is running.
 
+### Accounts and Sign-In
+
+Travelers sign in with an email and password. Accounts are stored in `data/auth.db` locally, or in the `auth` schema on Postgres. Passwords are hashed with scrypt, and the sign-in cookie's value is stored only as a SHA-256 hash.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `AARAV_PASSWORD`, `MAYA_PASSWORD` | Not set | Passwords for the demo accounts Aarav and Maya. Each account is created at startup if it does not exist. At least 8 characters. Unset means that account is not created. |
+| `INVITE_CODE` | Not set | Required to create an account. Unset means sign-up is disabled. |
+
+| Route | Purpose |
+| --- | --- |
+| `POST /auth/signup` | JSON `name`, `email`, `password`, `invite_code`. `201` with the account and a session cookie. `403` for a wrong code, `409` if the email is taken, `400` for invalid input. |
+| `POST /auth/login` | JSON `email`, `password`. `200` with a session cookie, or `401` for a wrong email or password. |
+| `POST /auth/logout` | Ends the session and clears the cookie. |
+| `GET /auth/me` | The signed-in account, or `401`. |
+
+- A session lasts 7 days. The cookie is `HttpOnly` and `SameSite=Lax`, and it is `Secure` when the request arrived over HTTPS.
+- The A2A routes and `POST /message:stream` return `401` without a valid session. The health check, Agent Card, web page, and static files stay public.
+- Each IP address can make 10 sign-in or sign-up attempts per minute. More return `429`. The count is kept in memory, so it resets when the server restarts.
+- Passwords must be 8 to 256 characters. Email addresses are stored in lowercase.
+- Sign-up does not send a verification email. Only the address format is checked.
+- Changing a demo password in the environment does not change an existing account. Use `/reset/all` to recreate the demo accounts with the new passwords.
+
 ### Reset the Demo Data
 
-`/reset` deletes all bookings and support data, including recorded credits and refunds, and seeds both again. It acts on the database selected by `DB_BACKEND`, and drops every conversation held by the Host.
+Two token-protected routes reset the demo data. Both act on the database selected by `DB_BACKEND`, drop every conversation held by the Host, and need `RESET_TOKEN` in the `X-Reset-Token` header.
 
-Set `RESET_TOKEN` to a long random value, restart the server, then open `/reset` in a browser (which prompts for the token and sends it in a header) or call `POST /reset` directly:
+| Route | Clears | Keeps |
+| --- | --- | --- |
+| `POST /reset` | Bookings, support cases, recorded credits and refunds | Accounts and sessions. Signed-in users stay signed in. |
+| `POST /reset/all` | Everything `/reset` clears, plus every account and session | Nothing. Aarav and Maya are recreated from `AARAV_PASSWORD` and `MAYA_PASSWORD`. Everyone else has to sign up again. |
+
+Set `RESET_TOKEN` to a long random value, restart the server, then open `/reset` or `/reset/all` in a browser (each button asks for the token) or call a route directly:
 
 ```bash
-curl -X POST -H "X-Reset-Token: <RESET_TOKEN>" http://127.0.0.1:8000/reset
+curl -X POST -H "X-Reset-Token: <RESET_TOKEN>" http://127.0.0.1:8000/reset/all
 ```
 
 | Result | Response |
 | --- | --- |
-| Browser `GET /reset` | Minimal page that prompts for the token and calls `POST /reset` |
-| Reset done (`POST /reset`) | `200` with `{"status": "ok", "backend": "sqlite"}` (or `postgres`) |
+| Reset done | `200` with `{"status": "ok", "backend": "sqlite", "accounts": "kept"}` (or `"reset"`, and `postgres` on Postgres). `/reset/all` also lists `demo_accounts`. |
 | `RESET_TOKEN` not set, or wrong token | `403`, nothing is changed |
-| Reset failed | `500`, with the cause in the server log |
+| A demo password is set but too short | `500` naming the variable. Checked first, so nothing is changed. |
+| Reset failed | `500`, with the cause in the server log. If Gemini is unreachable, nothing is changed. |
 
 - Because the token is sent in the `X-Reset-Token` header rather than the URL, it is not saved in browser history or URL logs.
 - Each reset calls Gemini to embed the support cases again.
@@ -132,7 +162,7 @@ The last update carries the reply and the final task state.
 
 Open `http://127.0.0.1:8000/` while the Host server is running. The page is an A2A client of `/message:stream`.
 
-- **Sign-in:** choose a demo traveler to continue. This only simulates a login; there is no authentication. **Sign out** returns to this screen.
+- **Sign-in:** sign in with an email and password, or create an account with an invite code. If the browser still has a valid session, a **Continue as** screen offers that account first. **Use another account** ends that session and shows the sign-in form. **Sign out** does the same from the chat.
 - **Chat:** ask a question and answer confirmations with the Yes and No buttons.
 - **Agent map:** drawn from the discovered Agent Cards. The filled circle shows where the request is now, and it returns through the Host to **You** with the reply. The page holds the Host's return step for about a second, because the real one takes only milliseconds. On a phone the map covers the chat while a request runs, and stays up briefly in amber when an agent needs a yes or no. The line from **You** to the Host always shows, because the page only talks to the Host. A line from the Host to an agent shows only while a request uses it, and fades out when the reply is back. The same goes for the line between Support and Bookings, which shows while Support asks Bookings for booking details. The agents stay on the map as the roster found at discovery. The outline shows each agent's result: green for done, amber for waiting on the traveler, and red for failed. An agent pulses while it works.
 - **Agent details:** select a circle to see its Agent Card: address, protocol, framework, model, skills, and a link to the raw JSON. When the app is hosted, the address and link are hidden for the specialists, because visitors cannot reach them. The model comes from `models.json` and the framework is set in `web/app.js`, because Agent Cards list neither. **You** shows the signed-in traveler. Cards are read when the Host starts.
@@ -150,9 +180,8 @@ None. Conversations and tasks are kept in memory and are lost when the server re
 
 - The Host picks one specialist per question. Support can look up bookings itself, but any other question that needs both agents goes to the best single skill.
 - Follow-ups are routed with the last exchange only, and each specialist sees only its own part of the conversation. A follow-up that mixes both agents, such as "refund that booking", may need the details again.
-- The traveler email is trusted as sent. There is no login, so run the server locally only.
+- Sign-up does not verify the email address, and the sign-in rate limit is kept in memory for one server process.
 - The web UI shows calls between agents. Other tool calls inside a specialist are not shown.
-- The sign-in screen lists the two seeded travelers, which are set in `web/app.js`.
 
 ## 🛠️ Commands
 

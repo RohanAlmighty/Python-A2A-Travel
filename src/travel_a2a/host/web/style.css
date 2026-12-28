@@ -43,7 +43,7 @@
 [hidden] { display: none !important; }
 * { box-sizing: border-box; margin: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 body {
-  height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden;
+  height: var(--app-height, 100dvh); display: flex; flex-direction: column; overflow-x: hidden;
   background: var(--bg); color: var(--text); transition: background .3s, color .3s;
   font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
 }
@@ -88,17 +88,84 @@ h1 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight
 [data-theme="dark"] .sun, [data-theme="light"] .moon { display: none; }
 
 /* Sign-in */
-#login { flex: 1; display: grid; place-items: center; padding: 24px; }
-.login-card { width: min(380px, 100%); padding: 36px 32px; text-align: center; animation: rise .5s ease-out; }
-.logo.large { width: 72px; height: 72px; margin: 0 auto 18px; box-shadow: 0 0 32px color-mix(in srgb, var(--violet) 45%, transparent); }
-.login-card h2 { font-size: 24px; font-weight: 600; }
-.login-card p { margin: 4px 0 22px; color: var(--muted); }
-#users { display: grid; gap: 10px; }
-#users button {
-  display: flex; align-items: center; justify-content: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--border);
-  border-radius: 14px; background: var(--control); transition: border-color .2s, background .2s, transform .2s;
+#login { flex: 1; min-height: 0; overflow-y: auto; display: grid; place-items: safe center; padding: 16px 24px; }
+.login-card {
+  width: min(420px, 100%); padding: 32px; border: 1px solid var(--border); border-radius: 24px; text-align: center;
+  background: color-mix(in srgb, var(--field) 72%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 16px 48px rgba(20, 24, 60, .12); animation: rise .5s ease-out;
 }
-#users button:hover { border-color: var(--violet); background: var(--control-hover); transform: translateY(-2px); }
+/* Hidden until the session check decides which screen to show, so no empty card flashes. */
+.login-card.checking { visibility: hidden; animation: none; }
+.logo.large { width: 60px; height: 60px; margin: 0 auto 16px; box-shadow: 0 0 32px color-mix(in srgb, var(--violet) 45%, transparent); }
+.login-card h2 { font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
+#auth-hint { margin: 4px 0 24px; color: var(--muted); }
+.auth-panel, .auth-form { animation: panel-in .35s cubic-bezier(.2, .8, .3, 1); }
+@keyframes panel-in { from { opacity: 0; transform: translateX(18px); } }
+.account-choice {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--border);
+  border-radius: 16px; background: var(--control); text-align: left; transition: border-color .2s, background .2s, transform .2s;
+}
+.account-choice:hover { border-color: var(--violet); background: var(--control-hover); transform: translateY(-2px); }
+.account-choice .avatar { width: 42px; height: 42px; font-size: 14px; }
+.account-text { flex: 1; min-width: 0; display: grid; line-height: 1.4; }
+.account-text strong { font-weight: 600; }
+.account-text span { color: var(--muted); font-size: 13px; }
+.account-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chevron { width: 20px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s, stroke .2s; }
+.account-choice:hover .chevron { stroke: var(--violet); transform: translateX(4px); }
+
+.auth-form { text-align: left; }
+.field { margin-bottom: 16px; }
+.field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.control { position: relative; }
+/* 16px text stops iOS from zooming the page when a field gets focus. */
+.control input {
+  width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; outline: 0;
+  background: var(--field); font-size: 16px; scroll-margin-block: 32px; transition: border-color .2s, box-shadow .2s;
+}
+.control:has(.reveal) input { padding-right: 52px; }
+.control input::placeholder { color: var(--muted); opacity: .65; }
+.control input:focus { border-color: var(--violet); box-shadow: 0 0 0 4px color-mix(in srgb, var(--violet) 20%, transparent); }
+.control input[aria-invalid="true"] { border-color: var(--red); }
+.control input[aria-invalid="true"]:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 20%, transparent); }
+.shake { animation: shake .4s ease-in-out; }
+.reveal {
+  position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 10px; background: none; color: var(--muted); transition: color .2s;
+}
+.reveal:hover { color: var(--text); }
+.reveal svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* The slash is drawn across the eye while the password is visible. */
+.reveal .slash { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .25s, opacity .1s; }
+.reveal[aria-pressed="true"] .slash { stroke-dashoffset: 0; opacity: 1; }
+.field-hint { margin-top: 6px; color: var(--muted); font-size: 12px; }
+.field:has(.reveal-error.open) .field-hint { display: none; }
+/* Errors slide open, so the fields below move smoothly instead of jumping. */
+.reveal-error { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .25s ease, opacity .25s, visibility .25s; }
+.reveal-error.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.reveal-error p { min-height: 0; overflow: hidden; color: var(--red); font-size: 13px; }
+.reveal-error.open .field-error { padding-top: 6px; }
+.reveal-error.open .form-error {
+  margin-bottom: 16px; padding: 10px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--red) 13%, transparent);
+}
+.primary {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px; margin-top: 4px;
+  border: 0; border-radius: 12px; background: linear-gradient(135deg, #6655e8, #3d74cf); color: #fff; font-weight: 600;
+  transition: filter .2s, transform .15s, box-shadow .2s;
+}
+.primary:hover:enabled { filter: brightness(1.1); box-shadow: 0 8px 24px color-mix(in srgb, var(--violet) 35%, transparent); }
+.primary:active:enabled { transform: scale(.985); }
+.primary:disabled { opacity: .75; cursor: progress; }
+.spinner { display: none; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+.primary:disabled .spinner { display: block; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.secondary {
+  width: 100%; height: 48px; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: transparent;
+  font-weight: 600; transition: border-color .2s, background .2s, transform .15s;
+}
+.secondary:hover { border-color: var(--violet); background: color-mix(in srgb, var(--violet) 10%, transparent); }
+.secondary:active { transform: scale(.985); }
 .controls button:hover, .chip:hover { border-color: var(--violet); background: var(--control-hover); }
 
 main {
@@ -279,14 +346,28 @@ footer .heart { color: var(--red); }
 /* A phone with its keyboard open, or held sideways: give the space to the chat. */
 @media (max-width: 820px) and (max-height: 520px) {
   footer { display: none; }
-  #login { min-height: 0; overflow-y: auto; place-items: safe center; padding: 8px 24px; }
+  #login { padding: 8px 16px; }
 }
 @media (max-width: 560px) {
+  #login { padding: 8px 16px; }
+  /* No card on phones: the form sits on the page, so the keyboard never cuts through a box. */
+  #login { scrollbar-width: none; }
+  .login-card { padding: 8px 4px; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .logo.large { width: 48px; height: 48px; margin-bottom: 12px; }
+  #auth-hint { margin-bottom: 18px; }
+  .field { margin-bottom: 12px; }
+  /* Sign-up is the tallest form, and the page header already shows the logo. */
+  .login-card:has(#signup-form:not([hidden])) .logo.large { display: none; }
   header:has(#account:not([hidden])) h1 { font-size: 0; gap: 0; }
   #user-name, footer .dot { display: none; }
   footer > span { display: block; }
   .controls, #account { gap: 8px; }
 }
+/* Set by app.js while the on-screen keyboard is open. */
+.keyboard footer, .keyboard .logo.large, .keyboard #auth-hint, .keyboard .secondary { display: none; }
+.keyboard header:has(~ #login:not([hidden])) { display: none; }
+.keyboard .login-card { padding-block: 0; }
+.keyboard .login-card h2 { margin-bottom: 12px; font-size: 20px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   .thinking { background: none; color: var(--muted); }
