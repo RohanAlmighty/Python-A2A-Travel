@@ -23,7 +23,7 @@ const ICONS = {
   user: "M4 21c0-4 3.6-6 8-6s8 2 8 6M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
   host: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z",
   booking: "M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z",
-  support: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4.9 4.9l4.3 4.3M14.8 14.8l4.3 4.3M14.8 9.2l4.3-4.3M4.9 19.1l4.3-4.3",
+  support: "M8.5 8h7a3.5 3.5 0 0 1 3.5 3.5v3a3.5 3.5 0 0 1-3.5 3.5h-7a3.5 3.5 0 0 1-3.5-3.5v-3a3.5 3.5 0 0 1 3.5-3.5zM10 15.2c1.2.8 2.8.8 4 0M9.5 11.8v1.2M14.5 11.8v1.2M12 8V5M13.2 3.8a1.2 1.2 0 1 1-2.4 0 1.2 1.2 0 0 1 2.4 0M5 11H3.8a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1H5M19 11h1.2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H19M20.2 15v1.5c0 2.8-2 4.5-5.2 4.5h-1.5",
   other: "M5 8h14v11H5zM12 8V4M9 13v1M15 13v1",
 };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -614,15 +614,22 @@ function fitKeyboard() {
 viewport?.addEventListener("resize", fitKeyboard);
 if (viewport) fitKeyboard();
 
+/* ---------- Logo ---------- */
+
+// A logo's animation restarts each time it is shown again, so tie every logo to the page clock to keep them in step.
+function syncLogo(logo) {
+  for (const animation of logo.getAnimations({ subtree: true })) animation.startTime = 0;
+}
+document.querySelectorAll(".logo").forEach(syncLogo);
+document.addEventListener("animationstart", ({ target }) => {
+  const logo = target.closest(".logo");
+  if (logo) syncLogo(logo);
+});
+
 /* ---------- Sign-in and theme ---------- */
 
 function firstName({ name }) {
   return name.split(" ")[0];
-}
-
-function initials({ name }) {
-  const words = name.split(/\s+/).filter(Boolean);
-  return [words[0], words.length > 1 ? words.at(-1) : ""].map((word) => word[0] ?? "").join("").toUpperCase();
 }
 
 function showScreen() {
@@ -732,7 +739,6 @@ function showSignUp() {
 // A valid session cookie skips the form: the traveler confirms the account first.
 function showContinue(account) {
   pendingAccount = account;
-  $("continue-avatar").textContent = initials(account);
   $("continue-name").textContent = `Continue as ${firstName(account)}`;
   $("continue-email").textContent = account.email;
   showPanel("continue-panel");
@@ -743,7 +749,6 @@ function showContinue(account) {
 function enterWorkspace(account) {
   user = account;
   pendingAccount = null;
-  $("avatar").textContent = initials(user);
   $("user-name").textContent = user.name;
   showScreen();
   startChat();
@@ -774,6 +779,7 @@ async function submitAuth(form, path, body) {
   if (!checkForm(form)) return;
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
+  button.setAttribute("aria-busy", "true");
   setFormError(form, "");
   try {
     const { ok, status, data } = await postJson(path, body);
@@ -796,6 +802,7 @@ async function submitAuth(form, path, body) {
     setFormError(form, "Could not reach the server. Try again.");
   } finally {
     button.disabled = false;
+    button.removeAttribute("aria-busy");
   }
 }
 
