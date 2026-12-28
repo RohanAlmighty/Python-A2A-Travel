@@ -59,8 +59,8 @@ Live checks showed that out-of-scope questions score `other` at about 0.99. Real
 | `accounts.py` | User accounts and sessions in their own store. Hashes passwords with scrypt and creates the demo accounts from the environment. |
 | `auth.py` | `/auth/*` routes and the middleware that requires a session on A2A routes. Includes the sign-in rate limit. |
 | `reset.py` | Token-protected `/reset` and `/reset/all` routes that re-seed the databases. |
-| `web_page.py` | Serves the page with the Agent Cards and configured models filled in. |
-| `web/` | Page markup, styles, and script. No framework or build step. |
+| `web_page.py` | Serves the chat page (with Agent Cards and configured models filled in), the styled 404 fallback page, and content-hash asset URLs. |
+| `web/` | Chat, reset, and 404 page markup (`index.html`, `reset.html`, `not_found.html`), styles, and script. No framework or build step. |
 
 ## 💬 Agent CLI
 
@@ -127,7 +127,7 @@ Two token-protected routes reset the demo data. Both act on the database selecte
 | `POST /reset` | Bookings, support cases, recorded credits and refunds | Accounts and sessions. Signed-in users stay signed in. |
 | `POST /reset/all` | Everything `/reset` clears, plus every account and session | Nothing. Aarav and Maya are recreated from `AARAV_PASSWORD` and `MAYA_PASSWORD`. Everyone else has to sign up again. |
 
-Set `RESET_TOKEN` to a long random value, restart the server, then open `/reset` or `/reset/all` in a browser (each button asks for the token) or call a route directly:
+Set `RESET_TOKEN` to a long random value, restart the server, then open `/reset` or `/reset/all` in a browser (enter the token in the field and pick an action) or call a route directly:
 
 ```bash
 curl -X POST -H "X-Reset-Token: <RESET_TOKEN>" http://127.0.0.1:8000/reset/all

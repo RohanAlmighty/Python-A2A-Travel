@@ -58,8 +58,8 @@ Python-A2A-Travel/
 │           ├── agent_card.py      # 📇 Agent Card and skill
 │           ├── executor.py        # 🔁 A2A executor: publishes Host answers as task states
 │           ├── server.py          # 🌐 A2A REST server and web page on port 8000
-│           ├── web_page.py        # 📄 Page route with the Agent Cards and models filled in
-│           └── web/               # 🖥️ Web UI: index.html, style.css, app.js
+│           ├── web_page.py        # 📄 Chat page, 404 fallback page, and asset cache-busting
+│           └── web/               # 🖥️ Web UI: index.html, reset.html, not_found.html, style.css, app.js
 ├── .env.example
 ├── .gitignore
 ├── LICENSE

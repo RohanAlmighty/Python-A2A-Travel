@@ -25,7 +25,7 @@ Three A2A servers collaborate over `HTTP+JSON` (REST) using synthetic data:
 ## 🚀 Getting Started
 
 ```bash
-cp .env.example .env   # then add your GEMINI_API_KEY
+cp .env.example .env   # then add GEMINI_API_KEY and demo passwords (AARAV_PASSWORD / MAYA_PASSWORD)
 uv sync
 uv run python -B -m travel_a2a.run_all
 ```
