@@ -59,7 +59,7 @@ Python-A2A-Travel/
 │           ├── executor.py        # 🔁 A2A executor: publishes Host answers as task states
 │           ├── server.py          # 🌐 A2A REST server and web page on port 8000
 │           ├── web_page.py        # 📄 Chat page, 404 fallback page, and asset cache-busting
-│           └── web/               # 🖥️ Web UI: index.html, reset.html, not_found.html, style.css, app.js, theme.js, favicon.svg
+│           └── web/               # 🖥️ Web UI: index.html, reset.html, not_found.html, style.css, app.js, theme.js, favicon.svg, doodle.svg
 ├── .env.example
 ├── .gitignore
 ├── LICENSE

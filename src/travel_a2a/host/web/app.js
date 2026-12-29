@@ -635,6 +635,7 @@ function firstName({ name }) {
 function showScreen() {
   $("login").hidden = Boolean(user);
   $("workspace").hidden = $("account").hidden = !user;
+  document.body.classList.toggle("chat-view", Boolean(user));
 }
 
 const AUTH_PANELS = ["continue-panel", "signin-form", "signup-form"];
