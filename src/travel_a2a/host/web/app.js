@@ -17,7 +17,7 @@ const mobileView = matchMedia("(max-width: 820px)"); // Same width as the mobile
 const SUGGESTIONS = [
   "What bookings do I have?",
   "Find flights from Delhi to Tokyo",
-  "Show me past cases about lost bags",
+  "My bag didn't arrive, what can I do?",
 ];
 const ICONS = {
   user: "M4 21c0-4 3.6-6 8-6s8 2 8 6M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
@@ -179,7 +179,7 @@ function isReachable(url) {
 // What the card shows for a node: the signed-in traveler, or an Agent Card.
 function cardDetails(key) {
   if (key === "user") {
-    return { title: user.name, about: "Signed-in demo traveler.", facts: [["Email", user.email]], skills: [] };
+    return { title: user.name, about: "Signed-in traveler.", facts: [["Email", user.email]], skills: [] };
   }
   const card = key === "host" ? cards.host : cards.agents.find(({ name }) => name === key);
   const { url, protocolBinding, protocolVersion } = card.supportedInterfaces[0];

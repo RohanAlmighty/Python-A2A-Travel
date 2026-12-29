@@ -301,8 +301,9 @@ main.idle .progress { opacity: 0; }
 /* Agent card: grows out of the clicked node. Its position and origin are set in app.js. */
 #card {
   position: fixed; inset: auto; width: min(340px, calc(100vw - 24px)); max-height: min(520px, calc(100dvh - 24px));
-  padding: 20px; overflow-y: auto; border: 1px solid var(--border); border-radius: 18px; outline: 0;
-  background: var(--field); color: var(--text); font-size: 13px; box-shadow: 0 0 40px rgba(139, 123, 255, .28);
+  padding: 20px; overflow-y: auto; border: 1.5px solid var(--violet); border-radius: 18px; outline: 0;
+  background: color-mix(in srgb, var(--field) 55%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  color: var(--text); font-size: 13px; box-shadow: 0 0 28px color-mix(in srgb, var(--violet) 30%, transparent);
   opacity: 0; transform: scale(.6);
   transition: opacity .25s, transform .35s cubic-bezier(.2, 1.3, .4, 1), display .35s allow-discrete, overlay .35s allow-discrete;
 }
@@ -400,8 +401,6 @@ footer .gemini svg { stroke: url(#gemini-spark); }
   .logo.large { width: 52px; height: 52px; margin-bottom: 8px; }
   #auth-hint { margin-bottom: 18px; }
   .field { margin-bottom: 12px; }
-  /* Sign-up is the tallest form, and the page header already shows the logo. */
-  .login-card:has(#signup-form:not([hidden])) .logo.large { display: none; }
   header:has(#account:not([hidden])) h1 { font-size: 0; gap: 0; }
   #user-name, footer .dot { display: none; }
   footer > span { display: block; }

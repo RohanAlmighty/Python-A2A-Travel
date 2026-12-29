@@ -147,7 +147,7 @@ The Host reads the Agent Cards of the Bookings and Support servers, so start bot
 ```bash
 uv run python -B -m travel_a2a.host.cli "What bookings do I have?" --traveler aarav.mehta@example.com
 uv run python -B -m travel_a2a.host.cli "Find me flights from Delhi to Tokyo" --traveler aarav.mehta@example.com
-uv run python -B -m travel_a2a.host.cli "Show me past cases about checked bags that did not arrive" --traveler aarav.mehta@example.com
+uv run python -B -m travel_a2a.host.cli "My checked bag did not arrive. What can I do?" --traveler aarav.mehta@example.com
 uv run python -B -m travel_a2a.host.cli "Write me a poem about the sea" --traveler aarav.mehta@example.com
 ```
 
