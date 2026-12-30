@@ -174,7 +174,7 @@ Animations are reduced when the system is set to limit motion.
 
 ## 🗄️ Storage
 
-None. Conversations and tasks are kept in memory and are lost when the server restarts.
+Accounts and sign-in sessions are stored in `data/auth.db` (SQLite) or the `accounts` schema (Postgres). Conversations and tasks are kept in memory and are lost when the server restarts.
 
 ## ⚠️ Current Limits
 

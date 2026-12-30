@@ -4,7 +4,7 @@
 
 ```bash
 cp .env.example .env
-# Add your GEMINI_API_KEY to .env
+# Add your GEMINI_API_KEY and demo passwords (AARAV_PASSWORD / MAYA_PASSWORD) to .env
 uv sync
 ```
 
@@ -232,7 +232,7 @@ To use Postgres (with `pgvector` available):
    DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:5432/<DATABASE>
    ```
 
-3. Start the app as usual. The first start creates the `bookings` and `support` schemas and loads the synthetic data.
+3. Start the app as usual. The first start creates the `bookings`, `support`, and `accounts` schemas and loads the synthetic data.
 
 The two backends are separate, so bookings made on one do not appear on the other. If the Postgres settings are missing or the database cannot be reached, the servers stop with an error instead of switching to SQLite. `--reset` acts on the selected backend.
 

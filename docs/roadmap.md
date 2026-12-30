@@ -17,4 +17,4 @@ Status of each capability. Items are checked off after they are tested end to en
 - [x] **Agent-to-agent calls**: let one specialist agent ask another for help over A2A, limited to one hop, starting with the support agent requesting booking details from the bookings agent.
 - [x] **Hosted database**: keep data, vectors (`pgvector`), and checkpoints in one hosted Postgres database, with `DB_BACKEND` to switch between it and local SQLite.
 - [x] **Cloud deployment**: run all three agents in one hosted web service backed by the hosted database, with only the Host reachable from outside.
-- [ ] **Polish**: final documentation review, end-to-end run order, and cleanup.
+- [x] **Polish**: final documentation review, end-to-end run order, and cleanup.

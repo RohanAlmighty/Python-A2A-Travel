@@ -101,7 +101,7 @@ def accounts_db_path() -> Path:
 def get_engine() -> Engine:
     """Return an engine for the accounts tables in the configured database.
 
-    :return: Shared Postgres engine in the ``auth`` schema, or a SQLite engine for ``data/auth.db``.
+    :return: Shared Postgres engine in the ``accounts`` schema, or a SQLite engine for ``data/auth.db``.
     """
     if using_postgres():
         return postgres_engine(ACCOUNTS_SCHEMA)
