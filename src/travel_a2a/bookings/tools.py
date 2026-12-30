@@ -129,7 +129,8 @@ def search_flights(
     if departure_date:
         stmt = stmt.where(Flight.departure_date.startswith(departure_date.strip()))
 
-    return [flight_to_dict(f) for f in session.scalars(stmt).all()]
+    cities = airport_cities(session)
+    return [flight_to_dict(f, cities) for f in session.scalars(stmt).all()]
 
 
 def list_bookings(
@@ -151,6 +152,7 @@ def list_bookings(
     )
     if not include_cancelled:
         stmt = stmt.where(Booking.status != CANCELLED)
+    cities = airport_cities(session)
     return [
         {
             "booking_ref": booking.booking_ref,
@@ -160,30 +162,58 @@ def list_bookings(
             "flight_number": flight.flight_number,
             "airline": flight.airline,
             "origin": flight.origin,
+            "origin_city": cities.get(flight.origin, flight.origin),
             "destination": flight.destination,
+            "destination_city": cities.get(flight.destination, flight.destination),
             "departure_date": flight.departure_date,
             "departure_time": flight.departure_time,
-            "arrival_time": flight.arrival_time,
+            "arrival_time": format_arrival(flight.arrival_time),
             "price_usd": flight.price_usd,
         }
         for booking, flight in session.execute(stmt).all()
     ]
 
 
-def flight_to_dict(flight: Flight) -> dict[str, object]:
+def airport_cities(session: Session) -> dict[str, str]:
+    """Map every airport code to its city, so results and confirmations can name the cities.
+
+    :param session: Open SQLAlchemy session.
+    :return: Dictionary of airport code to city name, for example ``{"DEL": "Delhi"}``.
+    """
+    return dict(session.execute(select(Airport.code, Airport.city)).all())
+
+
+def format_arrival(arrival_time: str) -> str:
+    """Turn a stored arrival such as ``08:45+1`` into ``08:45 (next day)`` for readable replies.
+
+    :param arrival_time: Arrival time as stored, with an optional ``+N`` day offset.
+    :return: Time on the same day, or with ``(next day)`` or ``(N days later)`` when it lands later.
+    """
+    clock, _, offset = arrival_time.partition("+")
+    if not offset or offset == "0":
+        return clock
+    if offset == "1":
+        return f"{clock} (next day)"
+    return f"{clock} ({offset} days later)"
+
+
+def flight_to_dict(flight: Flight, cities: dict[str, str]) -> dict[str, object]:
     """Convert a ``Flight`` row into a plain dictionary for tool output and interrupts.
 
     :param flight: Flight ORM object.
-    :return: Dictionary with flight number, route, schedule, price, and seats.
+    :param cities: Airport code to city name, from ``airport_cities``.
+    :return: Dictionary with flight number, route with city names, schedule, price, and seats.
     """
     return {
         "flight_number": flight.flight_number,
         "airline": flight.airline,
         "origin": flight.origin,
+        "origin_city": cities.get(flight.origin, flight.origin),
         "destination": flight.destination,
+        "destination_city": cities.get(flight.destination, flight.destination),
         "departure_date": flight.departure_date,
         "departure_time": flight.departure_time,
-        "arrival_time": flight.arrival_time,
+        "arrival_time": format_arrival(flight.arrival_time),
         "price_usd": flight.price_usd,
         "seats_available": flight.seats_available,
     }
@@ -224,18 +254,21 @@ def check_bookable(
     return flight, None
 
 
-def _booking_result(booking: Booking, flight: Flight) -> dict[str, object]:
+def _booking_result(
+    booking: Booking, flight: Flight, cities: dict[str, str]
+) -> dict[str, object]:
     """Build the result returned for a saved booking.
 
     :param booking: Saved ``Booking`` row.
     :param flight: ``Flight`` the booking is for.
+    :param cities: Airport code to city name, from ``airport_cities``.
     :return: Dictionary with the booking reference, status, time, and flight details.
     """
     return {
         "booking_ref": booking.booking_ref,
         "booking_status": booking.status,
         "booked_at": booking.booked_at,
-        "flight": flight_to_dict(flight),
+        "flight": flight_to_dict(flight, cities),
     }
 
 
@@ -256,7 +289,7 @@ def find_booking_by_request(
     if row is None:
         return None
     booking, flight = row
-    return _booking_result(booking, flight)
+    return _booking_result(booking, flight, airport_cities(session))
 
 
 def reserve_seat(
@@ -318,7 +351,7 @@ def reserve_seat(
         if saved is None:
             raise
         return saved
-    return _booking_result(booking, flight)
+    return _booking_result(booking, flight, airport_cities(session))
 
 
 def check_changeable(
@@ -395,14 +428,15 @@ def find_change_by_request(
         "booking_ref": session.get_one(Booking, change.booking_id).booking_ref,
         "changed_at": change.changed_at,
     }
+    cities = airport_cities(session)
     old_flight = session.get_one(Flight, change.old_flight_id)
     if change.new_flight_id is None:
-        return {**result, "flight": flight_to_dict(old_flight)}
+        return {**result, "flight": flight_to_dict(old_flight, cities)}
     new_flight = session.get_one(Flight, change.new_flight_id)
     return {
         **result,
-        "old_flight": flight_to_dict(old_flight),
-        "new_flight": flight_to_dict(new_flight),
+        "old_flight": flight_to_dict(old_flight, cities),
+        "new_flight": flight_to_dict(new_flight, cities),
         "price_difference_usd": new_flight.price_usd - old_flight.price_usd,
     }
 
@@ -475,14 +509,18 @@ def save_change(
     return find_change_by_request(session, request_id)
 
 
-def _describe(flight: Flight) -> str:
+def _describe(flight: Flight, cities: dict[str, str]) -> str:
     """Describe a flight in one line for a confirmation question.
 
     :param flight: Flight to describe.
-    :return: Airline, number, route, and departure.
+    :param cities: Airport code to city name, from ``airport_cities``.
+    :return: Airline, number, route with city names, and departure.
     """
+    origin_city = cities.get(flight.origin, flight.origin)
+    destination_city = cities.get(flight.destination, flight.destination)
     return (
-        f"{flight.airline} {flight.flight_number} from {flight.origin} to {flight.destination} "
+        f"{flight.airline} {flight.flight_number} from {origin_city} ({flight.origin}) "
+        f"to {destination_city} ({flight.destination}) "
         f"on {flight.departure_date} at {flight.departure_time}"
     )
 
@@ -560,16 +598,18 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
             flight, problem = check_bookable(session, traveler_email, flight_number)
             if problem is not None:
                 return json.dumps({"status": "error", "message": problem})
-            details = flight_to_dict(flight)
+            cities = airport_cities(session)
+            details = flight_to_dict(flight, cities)
 
         # Pauses the graph here. The CLI shows the question and resumes with the traveler's answer.
         answer = interrupt(
             {
                 "action": "confirm_booking",
                 "message": (
-                    f"Book {details['airline']} {details['flight_number']} from {details['origin']} "
-                    f"to {details['destination']} on {details['departure_date']} "
-                    f"at {details['departure_time']} for ${details['price_usd']}? Reply yes or no."
+                    f"Book {details['airline']} {details['flight_number']} from {details['origin_city']} "
+                    f"({details['origin']}) to {details['destination_city']} ({details['destination']}) "
+                    f"on {details['departure_date']} at {details['departure_time']} "
+                    f"for ${details['price_usd']}? Reply yes or no."
                 ),
                 "flight": details,
             }
@@ -611,11 +651,12 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
                 return json.dumps({"status": "error", "message": problem})
 
             others = _other_bookings_note(session, booking, flight)
+            cities = airport_cities(session)
             answer = interrupt(
                 {
                     "action": "confirm_cancellation",
                     "message": (
-                        f"Cancel booking {booking.booking_ref}, {_describe(flight)}? "
+                        f"Cancel booking {booking.booking_ref}, {_describe(flight, cities)}? "
                         f"This does not issue a refund.{others} Reply yes or no."
                     ),
                 }
@@ -665,12 +706,13 @@ def make_tools(engine: Engine, traveler_email: str) -> list[BaseTool]:
                 new_flight.price_usd - flight.price_usd
             )
             others = _other_bookings_note(session, booking, flight)
+            cities = airport_cities(session)
             answer = interrupt(
                 {
                     "action": "confirm_change",
                     "message": (
-                        f"Change booking {booking.booking_ref} from {_describe(flight)}, "
-                        f"to {_describe(new_flight)}? {price_change}{others} Reply yes or no."
+                        f"Change booking {booking.booking_ref} from {_describe(flight, cities)}, "
+                        f"to {_describe(new_flight, cities)}? {price_change}{others} Reply yes or no."
                     ),
                 }
             )
